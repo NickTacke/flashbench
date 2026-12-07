@@ -1,6 +1,6 @@
 {
-  "cores": ["esp32:esp32@3.3.13", "arduino:avr@1.8.8"],
-  "sourceSha256": "9a741241ebc306ba35921d1af55304589bc51f8c4f7dc1db54598268dc1034bc",
+  "cores": ["esp32:esp32@3.3.13", "arduino:avr@1.8.8", "arduino:renesas_uno@1.6.0"],
+  "sourceSha256": "3c0ecde6cdea1c02969188e0032e78e203ff2816a76d146ea37235d2df1eb88d",
   "images": {
     "hello-world-esp32.bin": "esp32:esp32:esp32:FlashSize=4M,PartitionScheme=default",
     "hello-world-esp32s3.bin": "esp32:esp32:esp32s3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc",
@@ -8,6 +8,7 @@
     "hello-world-esp32c6.bin": "esp32:esp32:esp32c6:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc",
     "hello-world-atmega328p.hex": "arduino:avr:uno",
     "hello-world-atmega2560.hex": "arduino:avr:mega:cpu=atmega2560",
-    "hello-world-atmega32u4.hex": "arduino:avr:leonardo"
+    "hello-world-atmega32u4.hex": "arduino:avr:leonardo",
+    "hello-world-ra4m1.bin": "arduino:renesas_uno:minima"
   }
 }

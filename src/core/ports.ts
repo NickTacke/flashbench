@@ -1,4 +1,4 @@
-import type { AvrKind } from "./boardKinds.ts";
+import type { AvrKind, DfuKind } from "./boardKinds.ts";
 import type { ChipFamily, ChipInfo, UsbPort } from "./types.ts";
 
 export interface PortLister {
@@ -27,7 +27,24 @@ export interface AvrFlasher {
   ): Promise<void>;
 }
 
-export type Flashers = { esptool: Esp32Flasher; avrdude: AvrFlasher };
+// finds the board by the usb serial number of its port. readChip checks that its
+// sketch answers on a dfu interface, and throws a FlashError of kind no-connection
+// when it doesn't
+export interface DfuFlasher {
+  readChip(port: UsbPort, kind: DfuKind): Promise<ChipInfo>;
+  // asks the sketch to restart into its bootloader
+  detach(port: UsbPort): Promise<void>;
+  isInBootloader(port: UsbPort, kind: DfuKind): Promise<boolean>;
+  // writes the image in the bootloader and leaves it, so the new sketch starts
+  writeImage(
+    port: UsbPort,
+    kind: DfuKind,
+    imagePath: string,
+    onProgress: (fraction: number) => void,
+  ): Promise<void>;
+}
+
+export type Flashers = { esptool: Esp32Flasher; avrdude: AvrFlasher; dfuUtil: DfuFlasher };
 
 export type SerialReply = {
   // the first line that matched, or null when none came within the timeout

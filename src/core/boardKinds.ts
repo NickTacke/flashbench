@@ -1,11 +1,13 @@
-import type { AvrChip, BoardKindId } from "./types.ts";
+import type { AvrChip, BoardKindId, RenesasChip } from "./types.ts";
+
+export type UsbId = { vendorId: number; productId: number };
 
 export type EspKind = { id: "esp32"; toolchain: "esptool" };
 
 // an avr board that takes its sketch through a serial bootloader, written with
 // avrdude -c programmer -p part -b baudRate
 export type AvrKind = {
-  id: Exclude<BoardKindId, "esp32">;
+  id: "uno" | "nano-old" | "mega";
   toolchain: "avrdude";
   chip: AvrChip;
   programmer: "arduino" | "wiring";
@@ -13,7 +15,18 @@ export type AvrKind = {
   baudRate: number;
 };
 
-export type BoardKind = EspKind | AvrKind;
+// a board that takes its sketch through a dfu bootloader: its sketch restarts into
+// the bootloader when dfu-util asks, and the bootloader, which has the usb id
+// bootloader and no serial port, takes the image at alt setting alt
+export type DfuKind = {
+  id: "uno-r4";
+  toolchain: "dfu-util";
+  chip: RenesasChip;
+  bootloader: UsbId;
+  alt: number;
+};
+
+export type BoardKind = EspKind | AvrKind | DfuKind;
 
 export const BOARD_KINDS = {
   // esptool reads which esp32 it is, and that picks the image
@@ -43,6 +56,15 @@ export const BOARD_KINDS = {
     programmer: "wiring",
     part: "m2560",
     baudRate: 115200,
+  },
+  // the uno r4 minima, from boards.txt in arduino:renesas_uno 1.6.0; alt setting 0
+  // is its code flash
+  "uno-r4": {
+    id: "uno-r4",
+    toolchain: "dfu-util",
+    chip: "RA4M1",
+    bootloader: { vendorId: 0x2341, productId: 0x0369 },
+    alt: 0,
   },
 } as const satisfies { [Id in BoardKindId]: BoardKind & { id: Id } };
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { avrdudeReleaseFor } from "../src/adapters/avrdudeDownload.ts";
+import { dfuUtilReleaseFor } from "../src/adapters/dfuUtilDownload.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
 import {
   createSerialReader,
@@ -18,13 +19,15 @@ const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtur
 
 const serialChipPort: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 
 describe("pyserial port list", () => {
   test("keeps the ports of known usb ids, with the board kinds they can hold", () => {
     const line = JSON.stringify([
-      { address: "/dev/cu.usbserial-110", vid: 0x1a86, pid: 0x7523 },
+      { address: "/dev/cu.usbserial-110", vid: 0x1a86, pid: 0x7523, location: "1-1", serial: "" },
       { address: "/dev/cu.usbmodem1101", vid: 0x303a, pid: 0x1001 },
       { address: "/dev/cu.usbmodem14201", vid: 0x2341, pid: 0x0043 },
       { address: "/dev/cu.usbmodem3", vid: 0x05ac, pid: 0x8104 },
@@ -34,18 +37,39 @@ describe("pyserial port list", () => {
     assert.deepEqual(usbPortsFromJson(line), [
       {
         address: "/dev/cu.usbserial-110",
+        location: "1-1",
+        serialNumber: null,
         device: { connection: "usb-serial-chip", boardKinds: ["esp32", "uno", "nano-old", "mega"] },
       },
       {
         address: "/dev/cu.usbmodem1101",
+        location: null,
+        serialNumber: null,
         device: { connection: "native-usb", boardKinds: ["esp32"] },
       },
       // a usbmodem name, but an uno's usb serial chip: its port stays when the board resets
       {
         address: "/dev/cu.usbmodem14201",
+        location: null,
+        serialNumber: null,
         device: { connection: "usb-serial-chip", boardKinds: ["uno"] },
       },
     ]);
+  });
+
+  test("names the socket a port sits in without its interface, and its serial number", () => {
+    const serial = "3912071A5832343085C633334B57303E";
+    const line = JSON.stringify([
+      { address: "/dev/ttyACM0", vid: 0x303a, pid: 0x1001, location: "1-1.2:1.0", serial },
+      { address: "COM7", vid: 0x303a, pid: 0x1001, location: "1-4:x.0", serial: null },
+    ]);
+
+    const [linux, windows] = usbPortsFromJson(line);
+
+    assert.equal(linux?.location, "1-1.2");
+    assert.equal(linux?.serialNumber, serial);
+    assert.equal(windows?.location, "1-4");
+    assert.equal(windows?.serialNumber, null);
   });
 });
 
@@ -98,6 +122,10 @@ describe("chip family", () => {
     ["ATmega328P", "ATmega328P"],
     ["ATmega2560", "ATmega2560"],
     ["ATmega328PB", null],
+    // hello world on an uno r4 prints the part number, dfu-util finds the family
+    ["R7FA4M1AB3CFM", "RA4M1"],
+    ["RA4M1", "RA4M1"],
+    ["R7FA6M5BH3CFC", null],
     // hello world names a chip it doesn't know by its signature
     ["1E950F", null],
   ];
@@ -162,6 +190,16 @@ describe("pinned downloads", () => {
       assert.match(release?.url ?? "", /^https:\/\/github\.com\//);
       const sha256 = release?.sha256 ?? "";
       assert.match(sha256, /^[0-9a-f]{64}$/, `avrdude for ${platform} ${arch}: ${sha256}`);
+    }
+  });
+
+  test("dfu-util has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
+      const release = dfuUtilReleaseFor(platform, arch);
+
+      assert.match(release?.url ?? "", /^https:\/\/github\.com\/arduino\/dfu-util\//);
+      const sha256 = release?.sha256 ?? "";
+      assert.match(sha256, /^[0-9a-f]{64}$/, `dfu-util for ${platform} ${arch}: ${sha256}`);
     }
   });
 });

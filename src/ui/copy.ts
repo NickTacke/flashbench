@@ -39,12 +39,12 @@ function noConnectionLabel(run: BoardRun): string {
   const kinds = run.kind === null ? run.port.device.boardKinds : [run.kind];
   const toolchains = new Set(kinds.map((kind) => BOARD_KINDS[kind].toolchain));
 
-  if (!toolchains.has("avrdude")) {
-    return "No connection. Hold BOOT and plug the board in again.";
-  }
-
   if (!toolchains.has("esptool")) {
     return "No connection. Try another cable and plug the board in again.";
+  }
+
+  if (toolchains.size === 1) {
+    return "No connection. Hold BOOT and plug the board in again.";
   }
 
   return "No connection. Try another cable, or hold BOOT on an ESP32 and plug it in again.";

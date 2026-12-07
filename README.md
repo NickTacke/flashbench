@@ -3,13 +3,14 @@
 A terminal app for checking a stack of boards. Plug them in one after another.
 For each board it:
 
-1. finds out which board it is and reads its chip, with esptool or avrdude
+1. finds out which board it is and reads its chip, with esptool, avrdude or
+   dfu-util
 2. writes a hello world sketch
 3. asks the board for its details over serial
 
 A board passes when hello world answers with the chip flashbench found. Each
 board gets a line in a CSV log for the batch. An ESP32 board with a CH340 serial
-chip takes about 11 seconds.
+chip takes about 11 seconds, an Uno R4 Minima about 5.
 
 It handles these boards:
 
@@ -17,6 +18,7 @@ It handles these boards:
 - Arduino Uno and Nano (ATmega328P), with the new or the old bootloader
 - Arduino Pro Mini 5 V, through a USB serial adapter
 - Arduino Mega 2560
+- Arduino Uno R4 Minima (RA4M1)
 
 The Leonardo and the Pro Micro (ATmega32U4) are not handled yet.
 
@@ -52,12 +54,15 @@ downloads [avrdude](https://github.com/avrdudes/avrdude) 8.3, checked against
 its hash in [`src/adapters/avrdudeDownload.ts`](src/adapters/avrdudeDownload.ts).
 avrdude has no build for Apple silicon, so on those Macs it comes from this
 repo's `avrdude-v8.3` release, built from source by
-`.github/workflows/avrdude.yml` on the `build/avrdude-arm64` branch.
+`.github/workflows/avrdude.yml` on the `build/avrdude-arm64` branch. For the
+Uno R4 it downloads Arduino's [dfu-util](https://github.com/arduino/dfu-util)
+0.11-arduino6, checked against its hash in
+[`src/adapters/dfuUtilDownload.ts`](src/adapters/dfuUtilDownload.ts).
 
 That takes a minute once; after that it starts at once, without internet. Run
 `flashbench --prepare` to do it ahead of time, for a bench without internet. It
 ends with the versions it got ready, such as
-`flashbench is ready: esptool 5.3.1, avrdude 8.3`.
+`flashbench is ready: esptool 5.3.1, avrdude 8.3, dfu-util 0.11-arduino6`.
 Everything goes in one cache folder (`~/Library/Caches/flashbench`,
 `~/.cache/flashbench` or `%LOCALAPPDATA%\flashbench`; set `FLASHBENCH_CACHE` to
 use another).
@@ -66,6 +71,23 @@ On Linux your user needs to be in the `dialout` group (`uucp` on Arch) to use
 serial ports; the installer says so when you are not. On Windows, a board with a
 CH340 or CP210x chip needs its driver, which Windows Update usually installs
 when you plug it in.
+
+The Uno R4 takes its sketch over USB DFU, not over its serial port, and that
+needs one more step:
+
+- On Windows, dfu-util needs the WinUSB driver for the board, which Windows
+  does not install by itself. Add the "Arduino UNO R4 Boards" in the Arduino
+  IDE's boards manager once: that installs it. Without it flashbench says
+  `no WinUSB driver for the board's DFU interface`.
+- On Linux, dfu-util needs access to the board's USB device. Add the rule the
+  Arduino IDE uses, then plug the board in again:
+
+  ```
+  echo 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="2341", MODE:="0666"' | sudo tee /etc/udev/rules.d/60-arduino-renesas.rules
+  sudo udevadm control --reload-rules && sudo udevadm trigger
+  ```
+
+  Without it flashbench says `no permission to open the board's USB device`.
 
 ## Use
 
@@ -86,10 +108,11 @@ flashbench [options]
 ```
 
 `--firmware` takes a folder with your own images, one for every chip:
-`hello-world-<chip>.bin` for the ESP32 chips and `hello-world-<chip>.hex` for the
-AVR chips. See [firmware/README.md](firmware/README.md) for the names and what
-they need to print. Set `FLASHBENCH_ESPTOOL` or `FLASHBENCH_AVRDUDE` to use
-another esptool or avrdude.
+`hello-world-<chip>.bin` for the ESP32 chips and the RA4M1, and
+`hello-world-<chip>.hex` for the AVR chips. See
+[firmware/README.md](firmware/README.md) for the names and what they need to
+print. Set `FLASHBENCH_ESPTOOL`, `FLASHBENCH_AVRDUDE` or `FLASHBENCH_DFU_UTIL` to
+use another esptool, avrdude or dfu-util.
 
 If a native USB board (S3, C3, C6) is not found, hold BOOT while plugging it in.
 Close the Arduino IDE serial monitor and other serial tools: they hold the port.
@@ -120,22 +143,30 @@ time,batch,port,chip,mac,flash_mb,result,problems
 
 The last six come from what the board sent while flashbench waited for hello
 world. The screen shows the newest problem at the bottom, followed by what the
-board, esptool or avrdude said, such as `load partition table error`.
+board, esptool, avrdude or dfu-util said, such as `load partition table error`.
 
 ## How it finds boards
 
 pyserial lists the serial ports and their USB ids four times a second, on every
 system. The USB id says which boards a port can hold:
 
-| USB vendor               | Boards                                   |
-| ------------------------ | ---------------------------------------- |
-| Arduino (`2341`, `2a03`) | the Uno or the Mega its product id names |
-| CH340, CP210x, FTDI      | an ESP32 or any of the Arduino boards    |
-| Espressif (`303a`)       | an ESP32-S3, C3 or C6 on its own USB     |
+| USB vendor               | Boards                                       |
+| ------------------------ | -------------------------------------------- |
+| Arduino (`2341`, `2a03`) | the Uno, Uno R4 or Mega its product id names |
+| CH340, CP210x, FTDI      | an ESP32, Uno, Nano, Pro Mini or Mega        |
+| Espressif (`303a`)       | an ESP32-S3, C3 or C6 on its own USB         |
 
 Other ports are left alone. A port that disappears counts as unplugged at once,
 so a board swapped for another is tested too. A native USB port that drops off
-during a run, or for 3 seconds after it while the board restarts, is kept.
+during a run, or for 3 seconds after it while the board restarts, is kept. A
+port that shows up in its USB socket in that time belongs to the same board,
+even at another address.
+
+The Uno R4's sketch has a DFU interface next to its serial port. flashbench
+asks it to restart into its bootloader, which has no serial port, waits until
+dfu-util lists the bootloader with the board's serial number, writes hello
+world, and waits for the serial port to come back in the same USB socket. That
+takes about 3 seconds.
 
 On a port that can hold several boards, flashbench tries them in turn until one
 answers: esptool for an ESP32, then avrdude for the Uno's bootloader (115200
@@ -154,11 +185,13 @@ on, some boards (the ESPduino-32, for one) stay in reset.
   one board, `tester.ts` watches the ports, `boardKinds.ts` holds the boards
   flashbench knows and how to reach each one's bootloader, `usbDevices.ts`
   which boards a USB id can hold, `greeting.ts` reads hello world's answer,
-  `bootOutput.ts` reads why a board did not answer, `ports.ts` holds the
+  `bootOutput.ts` reads why a board did not answer, `handover.ts` writes a
+  board through a bootloader that has no serial port, `ports.ts` holds the
   interfaces the adapters fill in.
 - `src/adapters`: uv, the Python environment (`pythonEnvironment.ts`, from
   `requirements.txt`), esptool, avrdude (`avrdude.ts`, downloaded by
-  `avrdudeDownload.ts`), the port list and serial through pyserial
+  `avrdudeDownload.ts`), dfu-util (`dfuUtil.ts`, downloaded by
+  `dfuUtilDownload.ts`), the port list and serial through pyserial
   (`serial_helper.py`), the images and the log file.
 - `src/ui`: the screen, drawn with [tui](https://github.com/vercel-labs/tui).
 - `src/setup.ts`: gets the tools ready; `src/main.ts`: options and wiring.
@@ -177,7 +210,8 @@ bun test
 bun run lint
 bun run typecheck
 bun run firmware:test  # firmware helpers, with the system C++ compiler
-bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 3.3.13, arduino:avr 1.8.8)
+bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 3.3.13, arduino:avr 1.8.8,
+                       # arduino:renesas_uno 1.6.0)
 bun run firmware:check # fails when images/ is older than the sketch
 bun run requirements:compile # pin src/adapters/requirements.in into requirements.txt
 bun run requirements:check   # fails when requirements.txt doesn't match requirements.in

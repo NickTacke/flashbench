@@ -44,21 +44,42 @@ export async function prepareSerialHelper(helper: SerialHelper): Promise<void> {
   }
 }
 
-type ListedPort = { address?: unknown; vid?: unknown; pid?: unknown };
+type ListedPort = {
+  address?: unknown;
+  vid?: unknown;
+  pid?: unknown;
+  location?: unknown;
+  serial?: unknown;
+};
 
 // keeps the ports whose usb id flashbench knows, with what can be behind them
 export function usbPortsFromJson(line: string): UsbPort[] {
   const listed = JSON.parse(line) as ListedPort[];
 
-  return listed.flatMap(({ address, vid, pid }) => {
+  return listed.flatMap(({ address, vid, pid, location, serial }) => {
     if (typeof address !== "string" || typeof vid !== "number" || typeof pid !== "number") {
       return [];
     }
 
     const device = usbDeviceFor(vid, pid);
+    if (device === null) {
+      return [];
+    }
 
-    return device === null ? [] : [{ address, device }];
+    const serialNumber = typeof serial === "string" && serial !== "" ? serial : null;
+
+    return [{ address, location: usbSocket(location), serialNumber, device }];
   });
+}
+
+// pyserial names the interface after the socket on Linux and Windows, as in
+// "1-1.2:1.0"; the socket alone stays the same when the board restarts
+function usbSocket(location: unknown): string | null {
+  if (typeof location !== "string" || location === "") {
+    return null;
+  }
+
+  return location.split(":")[0] ?? null;
 }
 
 // one helper keeps watching the ports; a list call returns what it last saw

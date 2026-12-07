@@ -8,6 +8,8 @@ import { drawScreen } from "../src/ui/view.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {
@@ -75,6 +77,13 @@ describe("testing screen", () => {
       port: serialChipPort,
     };
     const uno = { ...unknown, kind: "uno" as const };
+    const unoR4 = {
+      ...unknown,
+      port: {
+        ...port,
+        device: { connection: "native-usb" as const, boardKinds: ["uno-r4" as const] },
+      },
+    };
 
     assert.ok(
       footerFor(unknown).includes(
@@ -83,6 +92,9 @@ describe("testing screen", () => {
     );
     assert.ok(
       footerFor(uno).includes("No connection. Try another cable and plug the board in again."),
+    );
+    assert.ok(
+      footerFor(unoR4).includes("No connection. Try another cable and plug the board in again."),
     );
   });
 

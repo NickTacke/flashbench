@@ -17,6 +17,8 @@ const DEVICE_BY_VENDOR_ID = new Map<number, UsbDevice>([
 // an arduino's own usb serial chip (an atmega16u2) names the board
 const ARDUINO_UNO: UsbDevice = { connection: "usb-serial-chip", boardKinds: ["uno"] };
 const ARDUINO_MEGA: UsbDevice = { connection: "usb-serial-chip", boardKinds: ["mega"] };
+// the uno r4's own usb: its port goes away while its bootloader takes the sketch
+const ARDUINO_UNO_R4: UsbDevice = { connection: "native-usb", boardKinds: ["uno-r4"] };
 
 // from boards.txt in arduino:avr 1.8.8: arduino.cc ids are 2341, arduino.org ones 2a03
 const DEVICE_BY_USB_ID = new Map<string, UsbDevice>([
@@ -35,9 +37,11 @@ const DEVICE_BY_USB_ID = new Map<string, UsbDevice>([
   ["2341:0044", ARDUINO_MEGA],
   ["2a03:003f", ARDUINO_MEGA],
   ["2a03:0044", ARDUINO_MEGA],
+  ["2341:0069", ARDUINO_UNO_R4], // from boards.txt in arduino:renesas_uno 1.6.0
 ]);
 
-function usbIdKey(vendorId: number, productId: number): string {
+// such as "2341:0069", as dfu-util and boards.txt write it
+export function usbIdKey(vendorId: number, productId: number): string {
   const hex = (id: number) => id.toString(16).padStart(4, "0");
 
   return `${hex(vendorId)}:${hex(productId)}`;
