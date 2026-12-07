@@ -4,6 +4,11 @@ declare module "*.py" {
   export default text;
 }
 
+declare module "*.txt" {
+  const text: string;
+  export default text;
+}
+
 declare module "*.bin" {
   const path: string;
   export default path;
