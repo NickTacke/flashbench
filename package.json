@@ -1,0 +1,28 @@
+{
+  "name": "flashbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plug in boards one after another: flashbench flashes and checks each one",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "firmware:test": "bash firmware/tests/run.sh",
+    "firmware:build": "bash firmware/build.sh",
+    "firmware:check": "node scripts/firmware.ts check"
+  },
+  "dependencies": {
+    "tui": "0.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}
