@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds hello world for each chip family into images/, with its own arduino-cli
-# setup so an Arduino IDE install is left alone.
+# Builds hello world for each chip into images/, with its own arduino-cli setup so
+# an Arduino IDE install is left alone.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 sketch="$root/firmware/hello-world"
 outputDir="$root/images"
 
-coreId=esp32:esp32@3.3.13
+coreIds=(esp32:esp32@3.3.13 arduino:avr@1.8.8)
 boardManagerUrl=https://espressif.github.io/arduino-esp32/package_esp32_index.json
 cliHome=${FLASHBENCH_CLI_HOME:-$HOME/.cache/flashbench-arduino}
 
@@ -33,35 +33,45 @@ YAML
 
 cli=(arduino-cli --config-file "$configFile")
 "${cli[@]}" core update-index
-"${cli[@]}" core install "$coreId"
+for coreId in "${coreIds[@]}"; do
+  "${cli[@]}" core install "$coreId"
+done
 
-# family file name, board with options; the S3, C3 and C6 print on their own usb too
+# image file, board with options; the S3, C3 and C6 print on their own usb too. The
+# uno image also runs on a Nano and a 5 V Pro Mini, the leonardo one on a Pro Micro
 builds=(
-  "esp32 esp32:FlashSize=4M,PartitionScheme=default"
-  "esp32s3 esp32s3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
-  "esp32c3 esp32c3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
-  "esp32c6 esp32c6:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
+  "hello-world-esp32.bin esp32:esp32:esp32:FlashSize=4M,PartitionScheme=default"
+  "hello-world-esp32s3.bin esp32:esp32:esp32s3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
+  "hello-world-esp32c3.bin esp32:esp32:esp32c3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
+  "hello-world-esp32c6.bin esp32:esp32:esp32c6:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
+  "hello-world-atmega328p.hex arduino:avr:uno"
+  "hello-world-atmega2560.hex arduino:avr:mega:cpu=atmega2560"
+  "hello-world-atmega32u4.hex arduino:avr:leonardo"
 )
 
 imageLines=()
 for build in "${builds[@]}"; do
-  read -r family board <<<"$build"
-  buildDir="$workDir/$family"
-  image="$outputDir/hello-world-$family.bin"
-  fqbn="esp32:esp32:$board"
+  read -r imageName fqbn <<<"$build"
+  buildDir="$workDir/$imageName"
+  image="$outputDir/$imageName"
 
   "${cli[@]}" compile --fqbn "$fqbn" --build-path "$buildDir" "$sketch"
 
-  cp "$buildDir/hello-world.ino.merged.bin" "$image"
-  bun "$root/scripts/firmware.ts" trim "$image" "$buildDir/hello-world.ino.bin" "$buildDir/hello-world.ino.partitions.bin"
-  imageLines+=("    \"hello-world-$family.bin\": \"$fqbn\"")
+  if [[ $imageName == *.hex ]]; then
+    cp "$buildDir/hello-world.ino.hex" "$image"
+  else
+    cp "$buildDir/hello-world.ino.merged.bin" "$image"
+    bun "$root/scripts/firmware.ts" trim "$image" "$buildDir/hello-world.ino.bin" "$buildDir/hello-world.ino.partitions.bin"
+  fi
+  imageLines+=("    \"$imageName\": \"$fqbn\"")
 done
 
 sourceSha256=$(bun "$root/scripts/firmware.ts" hash)
+cores=$(printf ', "%s"' "${coreIds[@]}")
 images=$(printf ',\n%s' "${imageLines[@]}")
 cat >"$outputDir/build-info.json" <<JSON
 {
-  "core": "$coreId",
+  "cores": [${cores:2}],
   "sourceSha256": "$sourceSha256",
   "images": {${images:1}
   }
