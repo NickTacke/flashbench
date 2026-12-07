@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { avrdudeReleaseFor } from "../src/adapters/avrdudeDownload.ts";
+import { dfuUtilReleaseFor } from "../src/adapters/dfuUtilDownload.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
 import {
   createSerialReader,
@@ -185,6 +186,16 @@ describe("pinned downloads", () => {
       assert.match(release?.url ?? "", /^https:\/\/github\.com\//);
       const sha256 = release?.sha256 ?? "";
       assert.match(sha256, /^[0-9a-f]{64}$/, `avrdude for ${platform} ${arch}: ${sha256}`);
+    }
+  });
+
+  test("dfu-util has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
+      const release = dfuUtilReleaseFor(platform, arch);
+
+      assert.match(release?.url ?? "", /^https:\/\/github\.com\/arduino\/dfu-util\//);
+      const sha256 = release?.sha256 ?? "";
+      assert.match(sha256, /^[0-9a-f]{64}$/, `dfu-util for ${platform} ${arch}: ${sha256}`);
     }
   });
 });
