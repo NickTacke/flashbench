@@ -1,7 +1,8 @@
+import { candidateKinds } from "./boardKinds.ts";
 import { isFinished, type RunDeps, testBoard } from "./boardRun.ts";
 import type { PortLister } from "./ports.ts";
 import { comparePorts, emptyWatch, type PortWatch } from "./portWatch.ts";
-import type { BoardRun } from "./types.ts";
+import type { BoardKindId, BoardRun } from "./types.ts";
 
 // a swap by hand takes longer than this, so no board is missed
 const POLL_PAUSE_MS = 250;
@@ -45,6 +46,15 @@ export function heldAddresses(runs: BoardRun[], now: Date): Set<string> {
   return held;
 }
 
+// the kind of the board that passed last, which the next board most likely is too
+export function lastPassedKind(runs: readonly BoardRun[]): BoardKindId | null {
+  const finishedMs = (run: BoardRun) => run.finishedAt?.getTime() ?? 0;
+  const passed = runs.filter((run) => run.step === "passed");
+  const newest = passed.toSorted((first, second) => finishedMs(second) - finishedMs(first))[0];
+
+  return newest?.kind ?? null;
+}
+
 // watches the usb ports and tests every board that is plugged in
 export function startTester(deps: TesterDeps): Tester {
   let runs: BoardRun[] = [];
@@ -68,8 +78,10 @@ export function startTester(deps: TesterDeps): Tester {
       watch = changes.watch;
       pollError = "";
 
+      const lastPassed = lastPassedKind(runs);
       for (const port of changes.plugged) {
-        void testBoard(port, deps, showRun).then(deps.onFinished);
+        const kinds = candidateKinds(port.device.boardKinds, lastPassed);
+        void testBoard(port, kinds, deps, showRun).then(deps.onFinished);
       }
       if (changes.plugged.length > 0 || changes.unplugged.length > 0) {
         deps.onChange();

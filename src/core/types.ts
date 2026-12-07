@@ -59,6 +59,8 @@ export type BoardRun = {
   startedAt: Date;
   finishedAt: Date | null;
   step: Step;
+  // null until a kind answered
+  kind: BoardKindId | null;
   writeProgress: number;
   chip: ChipInfo | null;
   report: BoardReport | null;

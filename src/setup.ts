@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { prepareAvrdude } from "./adapters/avrdude.ts";
+import { createAvrdude, prepareAvrdude } from "./adapters/avrdude.ts";
 import { findOrInstallAvrdude } from "./adapters/avrdudeDownload.ts";
 import { unpackBundledImages } from "./adapters/bundledImages.ts";
 import { cacheDirectory } from "./adapters/cacheDirectory.ts";
@@ -14,12 +14,12 @@ import {
 } from "./adapters/pyserial.ts";
 import { findOrInstallPythonEnvironment } from "./adapters/pythonEnvironment.ts";
 import { findOrInstallUv } from "./adapters/uv.ts";
-import type { Esp32Flasher, ImageStore, PortLister, SerialReader } from "./core/ports.ts";
+import type { Flashers, ImageStore, PortLister, SerialReader } from "./core/ports.ts";
 
 export type Tools = {
   ports: PortLister;
   serial: SerialReader;
-  flasher: Esp32Flasher;
+  flashers: Flashers;
   images: ImageStore;
   // such as "esptool 5.3.1, avrdude 8.3"
   versions: string;
@@ -60,7 +60,7 @@ export async function prepareTools(
   return {
     ports: createWatchedPortLister(helper),
     serial: createSerialReader(helper),
-    flasher: createEsptool(esptool),
+    flashers: { esptool: createEsptool(esptool), avrdude: createAvrdude(avrdude) },
     images,
     versions: `esptool ${esptoolVersion}, avrdude ${avrdudeVersion}`,
   };

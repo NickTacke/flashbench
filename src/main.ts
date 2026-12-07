@@ -110,7 +110,7 @@ function startBatch() {
   tester = startTester({
     ports: tools.ports,
     serial: tools.serial,
-    flasher: tools.flasher,
+    flashers: tools.flashers,
     images: tools.images,
     now: () => new Date(),
     onChange: () => app.redraw(),
