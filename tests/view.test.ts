@@ -64,7 +64,7 @@ describe("testing screen", () => {
   });
 
   test("shows an older run on a port as gone once another board is on it", () => {
-    const older = run({ step: "failed", problems: ["no-greeting"] });
+    const older = run({ step: "failed", problems: ["no-output"] });
     const newer = {
       ...run({ step: "write", writeProgress: 0.2 }),
       startedAt: new Date("2026-12-07T09:43:00Z"),
@@ -75,7 +75,7 @@ describe("testing screen", () => {
       pollError: "",
     });
 
-    assert.ok(!screen.includes("The board did not answer after writing."));
+    assert.ok(!screen.includes("The board sent nothing after writing."));
   });
 
   test("shows the mac address only on a wide screen", () => {

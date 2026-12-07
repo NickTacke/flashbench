@@ -1,3 +1,4 @@
+import { diagnoseBootOutput } from "./bootOutput.ts";
 import { GREETING_REQUEST, isChipRow, problemsIn, reportFrom } from "./greeting.ts";
 import type { Esp32Flasher, ImageStore, SerialReader } from "./ports.ts";
 import { type BoardRun, FlashError, type Problem, type UsbPort } from "./types.ts";
@@ -84,7 +85,8 @@ async function checkGreeting(run: BoardRun, deps: RunDeps, update: Update) {
   );
   const report = reply.line === null ? null : reportFrom(reply.line);
   if (report === null || run.chip === null) {
-    update(failure("no-greeting", ""));
+    const diagnosis = diagnoseBootOutput(reply.heard);
+    update(failure(diagnosis.problem, diagnosis.detail));
     return;
   }
 

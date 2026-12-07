@@ -79,7 +79,24 @@ describe("testBoard", () => {
 
     const run = await testBoard(port, deps, () => {});
 
-    assert.deepEqual(run.problems, ["no-greeting"]);
+    assert.deepEqual(run.problems, ["no-output"]);
+  });
+
+  test("names a board that restarts over and over after the write, with the reason", async () => {
+    const bootCycle = [
+      "rst:0x3 (SW_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)",
+      "entry 0x4008059c",
+      "E (56) flash_parts: partition 0 invalid magic number 0xffff",
+      "E (57) boot: Failed to verify partition table",
+      "E (57) boot: load partition table error!",
+    ];
+    const { deps } = fakeDeps({ chipRow: null, heard: [...bootCycle, ...bootCycle] });
+
+    const run = await testBoard(port, deps, () => {});
+
+    assert.equal(run.step, "failed");
+    assert.deepEqual(run.problems, ["boot-loop"]);
+    assert.equal(run.detail, "load partition table error");
   });
 
   test("fails a board that names another chip", async () => {

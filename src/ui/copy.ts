@@ -13,8 +13,13 @@ const PROBLEM_LABELS: Record<Problem, string> = {
   "no-connection": "No connection. Hold BOOT and plug the board in again.",
   "unknown-chip": "flashbench has no firmware for this chip yet.",
   "write-failed": "Writing failed. Try another cable.",
-  "no-greeting": "The board did not answer after writing.",
   "chip-mismatch": "The board reports another chip than esptool found.",
+  "no-output": "The board sent nothing after writing.",
+  "boot-loop": "The board restarts over and over.",
+  crash: "The board crashed after writing.",
+  brownout: "The board loses power while starting. Try another USB port or cable.",
+  "download-mode": "The board stays in download mode. Check that BOOT is not stuck.",
+  "other-output": "The board sent something other than hello world.",
 };
 
 export function stepLabel(step: Step): string {
