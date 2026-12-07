@@ -35,8 +35,8 @@ export type Problem =
   | "no-connection"
   | "unknown-chip"
   | "write-failed"
-  | "no-greeting"
-  | "chip-mismatch";
+  | "chip-mismatch"
+  | BootProblem;
 
 export type Step = "identify" | "write" | "check" | "passed" | "failed";
 
