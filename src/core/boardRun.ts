@@ -1,7 +1,8 @@
 import type { BoardKind } from "./boardKinds.ts";
 import { diagnoseBootOutput } from "./bootOutput.ts";
 import { GREETING_REQUEST, isChipRow, problemsIn, reportFrom } from "./greeting.ts";
-import type { Flashers, ImageStore, SerialReader } from "./ports.ts";
+import { HANDOVER_TIMEOUTS, type HandoverTimeouts, writeInDfuBootloader } from "./handover.ts";
+import type { Flashers, ImageStore, PortLister, SerialReader } from "./ports.ts";
 import { type BoardRun, type ChipInfo, FlashError, type Problem, type UsbPort } from "./types.ts";
 
 // boot takes well under a second; the rest is room for a native usb port to come back
@@ -10,8 +11,11 @@ const GREETING_TIMEOUT_MS = 8_000;
 export type RunDeps = {
   flashers: Flashers;
   serial: SerialReader;
+  ports: PortLister;
   images: ImageStore;
   now: () => Date;
+  // how long a board may take to reach its bootloader and to come back from it
+  handoverTimeouts?: HandoverTimeouts;
 };
 
 type Update = (changes: Partial<BoardRun>) => void;
@@ -80,7 +84,13 @@ async function identifyAndWrite(
 
   const image = deps.images.helloWorldPath(chip.family);
   const onProgress = (fraction: number) => update({ writeProgress: fraction });
-  await writeImage(port, kind, image, deps.flashers, onProgress);
+  const portAfterWrite = await writeImage(port, kind, image, deps, onProgress);
+  if (portAfterWrite === null) {
+    update(failure("no-output", "its serial port did not come back after the write"));
+    return;
+  }
+
+  update({ port: portAfterWrite });
 }
 
 // a kind that gets no answer moves on to the next; a busy port or a kind that
@@ -128,21 +138,39 @@ function readChip(port: UsbPort, kind: BoardKind, flashers: Flashers): Promise<C
     return flashers.esptool.readChip(port);
   }
 
-  return flashers.avrdude.readChip(port, kind);
+  if (kind.toolchain === "avrdude") {
+    return flashers.avrdude.readChip(port, kind);
+  }
+
+  return flashers.dfuUtil.readChip(port, kind);
 }
 
-function writeImage(
+// the port the board answers on after the write: the same one, unless the board
+// takes its sketch in a bootloader of its own; null when its port did not come back
+async function writeImage(
   port: UsbPort,
   kind: BoardKind,
   imagePath: string,
-  flashers: Flashers,
+  deps: RunDeps,
   onProgress: (fraction: number) => void,
-): Promise<void> {
+): Promise<UsbPort | null> {
   if (kind.toolchain === "esptool") {
-    return flashers.esptool.writeImage(port, imagePath, onProgress);
+    await deps.flashers.esptool.writeImage(port, imagePath, onProgress);
+    return port;
   }
 
-  return flashers.avrdude.writeImage(port, kind, imagePath, onProgress);
+  if (kind.toolchain === "avrdude") {
+    await deps.flashers.avrdude.writeImage(port, kind, imagePath, onProgress);
+    return port;
+  }
+
+  const handoverDeps = {
+    dfuUtil: deps.flashers.dfuUtil,
+    ports: deps.ports,
+    timeouts: deps.handoverTimeouts ?? HANDOVER_TIMEOUTS,
+  };
+
+  return writeInDfuBootloader(port, kind, imagePath, handoverDeps, onProgress);
 }
 
 async function checkGreeting(run: BoardRun, deps: RunDeps, update: Update) {

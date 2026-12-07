@@ -1,4 +1,4 @@
-import type { AvrChip, ChipFamily } from "./types.ts";
+import type { AvrChip, ChipFamily, RenesasChip } from "./types.ts";
 
 const VARIANT_NAME = /^ESP32[-_ ]?(S3|C3|C6)(?![A-Z0-9])/;
 
@@ -7,6 +7,10 @@ const VARIANT_NAME = /^ESP32[-_ ]?(S3|C3|C6)(?![A-Z0-9])/;
 const CLASSIC_NAME = /^ESP32(?:$|[\s(]|-[DSU]\dWD|-PICO)/;
 
 const AVR_CHIPS: readonly AvrChip[] = ["ATmega328P", "ATmega2560"];
+
+// a renesas part number names its family after R7F, as R7FA4M1AB3CFM does RA4M1
+const RENESAS_NAME = /^R(?:7F)?(A\d[A-Z]\d)/;
+const RENESAS_CHIPS: readonly RenesasChip[] = ["RA4M1"];
 
 export function chipFamilyFrom(name: string): ChipFamily | null {
   const normalized = name.trim().toUpperCase();
@@ -18,6 +22,11 @@ export function chipFamilyFrom(name: string): ChipFamily | null {
 
   if (CLASSIC_NAME.test(normalized)) {
     return "ESP32";
+  }
+
+  const renesas = RENESAS_NAME.exec(normalized);
+  if (renesas) {
+    return RENESAS_CHIPS.find((chip) => chip === `R${renesas[1]}`) ?? null;
   }
 
   return AVR_CHIPS.find((chip) => chip.toUpperCase() === normalized) ?? null;

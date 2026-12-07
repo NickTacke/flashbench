@@ -1,6 +1,5 @@
 import { candidateKinds } from "./boardKinds.ts";
 import { isFinished, type RunDeps, testBoard } from "./boardRun.ts";
-import type { PortLister } from "./ports.ts";
 import { boardSocket, comparePorts, emptyWatch, type PortWatch } from "./portWatch.ts";
 import type { BoardKindId, BoardRun } from "./types.ts";
 
@@ -10,7 +9,6 @@ const POLL_PAUSE_MS = 250;
 const NATIVE_USB_RESTART_MS = 3_000;
 
 export type TesterDeps = RunDeps & {
-  ports: PortLister;
   onFinished: (run: BoardRun) => void;
   onChange: () => void;
 };

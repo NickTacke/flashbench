@@ -29,10 +29,19 @@ describe("usb devices", () => {
     assert.equal(usbDeviceFor(0x2341, 0x0043)?.connection, "usb-serial-chip");
   });
 
+  test("an uno r4's usb id names the board, on its own usb", () => {
+    assert.deepEqual(usbDeviceFor(0x2341, 0x0069), {
+      connection: "native-usb",
+      boardKinds: ["uno-r4"],
+    });
+  });
+
   test("leaves other usb devices alone", () => {
     assert.equal(usbDeviceFor(0x05ac, 0x8104), null);
     // a leonardo needs a reset step flashbench doesn't do yet
     assert.equal(usbDeviceFor(0x2341, 0x8036), null);
+    // an uno r4 in its bootloader has no serial port; flashbench finds it with dfu-util
+    assert.equal(usbDeviceFor(0x2341, 0x0369), null);
   });
 });
 
@@ -64,5 +73,17 @@ describe("candidate kinds", () => {
     });
     assert.equal(nanoOld?.toolchain === "avrdude" && nanoOld.baudRate, 57600);
     assert.equal(mega?.toolchain === "avrdude" && mega.programmer, "wiring");
+  });
+
+  test("names the dfu-util settings of the uno r4", () => {
+    assert.deepEqual(candidateKinds(["uno-r4"], null), [
+      {
+        id: "uno-r4",
+        toolchain: "dfu-util",
+        chip: "RA4M1",
+        bootloader: { vendorId: 0x2341, productId: 0x0369 },
+        alt: 0,
+      },
+    ]);
   });
 });

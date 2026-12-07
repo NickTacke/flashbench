@@ -122,6 +122,10 @@ describe("chip family", () => {
     ["ATmega328P", "ATmega328P"],
     ["ATmega2560", "ATmega2560"],
     ["ATmega328PB", null],
+    // hello world on an uno r4 prints the part number, dfu-util finds the family
+    ["R7FA4M1AB3CFM", "RA4M1"],
+    ["RA4M1", "RA4M1"],
+    ["R7FA6M5BH3CFC", null],
     // hello world names a chip it doesn't know by its signature
     ["1E950F", null],
   ];

@@ -4,6 +4,8 @@ import { createAvrdude, prepareAvrdude } from "./adapters/avrdude.ts";
 import { findOrInstallAvrdude } from "./adapters/avrdudeDownload.ts";
 import { unpackBundledImages } from "./adapters/bundledImages.ts";
 import { cacheDirectory } from "./adapters/cacheDirectory.ts";
+import { createDfuUtil, prepareDfuUtil } from "./adapters/dfuUtil.ts";
+import { findOrInstallDfuUtil } from "./adapters/dfuUtilDownload.ts";
 import { createEsptool, esptoolPath, prepareEsptool } from "./adapters/esptool.ts";
 import { createImageStore, missingImages } from "./adapters/images.ts";
 import {
@@ -21,12 +23,12 @@ export type Tools = {
   serial: SerialReader;
   flashers: Flashers;
   images: ImageStore;
-  // such as "esptool 5.3.1, avrdude 8.3"
+  // such as "esptool 5.3.1, avrdude 8.3, dfu-util 0.11-arduino6"
   versions: string;
 };
 
-// gets uv, python, esptool, pyserial and avrdude ready; the first start downloads
-// them, later ones take a moment
+// gets uv, python, esptool, pyserial, avrdude and dfu-util ready; the first start
+// downloads them, later ones take a moment
 export async function prepareTools(
   firmwareDirectory: string | undefined,
   onStatus: (text: string) => void,
@@ -49,19 +51,26 @@ export async function prepareTools(
   const esptool = esptoolPath(python.esptool);
   const helper = installSerialHelper(python.python, cacheDir);
   const avrdude = await findOrInstallAvrdude(cacheDir, onStatus);
+  const dfuUtil = await findOrInstallDfuUtil(cacheDir, onStatus);
 
-  onStatus("Getting esptool, avrdude and pyserial ready");
-  const [esptoolVersion, avrdudeVersion] = await Promise.all([
+  onStatus("Getting esptool, avrdude, dfu-util and pyserial ready");
+  const [esptoolVersion, avrdudeVersion, dfuUtilVersion] = await Promise.all([
     prepareEsptool(esptool),
     prepareAvrdude(avrdude),
+    prepareDfuUtil(dfuUtil),
     prepareSerialHelper(helper),
   ]);
+  const flashers = {
+    esptool: createEsptool(esptool),
+    avrdude: createAvrdude(avrdude),
+    dfuUtil: createDfuUtil(dfuUtil),
+  };
 
   return {
     ports: createWatchedPortLister(helper),
     serial: createSerialReader(helper),
-    flashers: { esptool: createEsptool(esptool), avrdude: createAvrdude(avrdude) },
+    flashers,
     images,
-    versions: `esptool ${esptoolVersion}, avrdude ${avrdudeVersion}`,
+    versions: `esptool ${esptoolVersion}, avrdude ${avrdudeVersion}, dfu-util ${dfuUtilVersion}`,
   };
 }

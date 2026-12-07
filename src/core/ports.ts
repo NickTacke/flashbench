@@ -44,7 +44,7 @@ export interface DfuFlasher {
   ): Promise<void>;
 }
 
-export type Flashers = { esptool: Esp32Flasher; avrdude: AvrFlasher };
+export type Flashers = { esptool: Esp32Flasher; avrdude: AvrFlasher; dfuUtil: DfuFlasher };
 
 export type SerialReply = {
   // the first line that matched, or null when none came within the timeout

@@ -66,6 +66,12 @@ describe("tester", () => {
       flashers: {
         esptool: { readChip: () => probe("esp32"), writeImage: async () => {} },
         avrdude: { readChip: (_port, kind) => probe(kind.id), writeImage: async () => {} },
+        dfuUtil: {
+          readChip: (_port, kind) => probe(kind.id),
+          detach: async () => {},
+          isInBootloader: async () => true,
+          writeImage: async () => {},
+        },
       },
       serial: { waitForLine: async () => ({ line: "Chip ATmega328P", heard: [] }) },
       ports: { listUsbPorts: async () => present },
@@ -87,11 +93,65 @@ describe("tester", () => {
   });
 });
 
+describe("tester with an uno r4", () => {
+  const r4At = (address: string): UsbPort => ({
+    address,
+    location: "1-1",
+    serialNumber: "3912071A5832343085C633334B57303E",
+    device: { connection: "native-usb", boardKinds: ["uno-r4"] },
+  });
+  const ra4m1: ChipInfo = { name: "RA4M1", family: "RA4M1", mac: "", flashBytes: null };
+  // longer than a poll of the tester, so it sees the board gone and back while the run goes on
+  const STEP_MS = 400;
+
+  test("keeps one run for a board whose port comes back at another address", async () => {
+    const sketchPort = r4At("/dev/cu.usbmodem1101");
+    const backPort = r4At("/dev/cu.usbmodem1102");
+    let present = [sketchPort];
+    const finishedRuns: BoardRun[] = [];
+    const unused = async () => assert.fail("no esp32 or avr board here");
+    const tester = startTester({
+      now: () => new Date(),
+      images: { helloWorldPath: (family) => `hello-${family}` },
+      flashers: {
+        esptool: { readChip: unused, writeImage: unused },
+        avrdude: { readChip: unused, writeImage: unused },
+        dfuUtil: {
+          readChip: async () => ra4m1,
+          async detach() {
+            present = [];
+            await Bun.sleep(STEP_MS);
+          },
+          isInBootloader: async () => true,
+          async writeImage() {
+            present = [backPort];
+            await Bun.sleep(STEP_MS);
+          },
+        },
+      },
+      serial: { waitForLine: async () => ({ line: "  Chip    R7FA4M1AB3CFM", heard: [] }) },
+      ports: { listUsbPorts: async () => present },
+      onFinished: (run) => finishedRuns.push(run),
+      onChange: () => {},
+    });
+
+    await until(() => finishedRuns.length === 1);
+    await Bun.sleep(STEP_MS);
+    const state = tester.state();
+    tester.stop();
+
+    assert.equal(state.runs.length, 1);
+    assert.equal(finishedRuns[0]?.step, "passed");
+    assert.equal(finishedRuns[0]?.port.address, backPort.address);
+    assert.ok(state.pluggedAddresses.has(backPort.address));
+  });
+});
+
 async function until(isDone: () => boolean) {
-  const deadline = Date.now() + 2_000;
+  const deadline = Date.now() + 3_000;
   while (!isDone()) {
     if (Date.now() > deadline) {
-      throw new Error("the tester did not get there within 2 s");
+      throw new Error("the tester did not get there within 3 s");
     }
 
     await Bun.sleep(10);
