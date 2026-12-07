@@ -4,7 +4,7 @@ import { logFileName, logLine } from "../src/core/batchLog.ts";
 import { newRun } from "../src/core/boardRun.ts";
 import { isChipRow, problemsIn, reportFrom } from "../src/core/greeting.ts";
 import { comparePorts, emptyWatch } from "../src/core/portWatch.ts";
-import { heldAddresses } from "../src/core/tester.ts";
+import { heldSockets } from "../src/core/tester.ts";
 import type { ChipInfo, UsbPort } from "../src/core/types.ts";
 
 const port: UsbPort = {
@@ -73,27 +73,67 @@ describe("port watch", () => {
   });
 });
 
-describe("held ports", () => {
+describe("held sockets", () => {
   const nativePort: UsbPort = {
     ...port,
     address: "/dev/cu.usbmodem1101",
+    location: "1-1",
     device: { connection: "native-usb", boardKinds: ["esp32"] },
   };
+  const startedAt = new Date("2026-12-07T09:00:00Z");
   const now = new Date("2026-12-07T09:00:10Z");
-
-  test("holds a port while its board is being tested", () => {
-    const running = newRun(port, new Date("2026-12-07T09:00:00Z"));
-
-    assert.deepEqual(heldAddresses([running], now), new Set([port.address]));
+  const finished = (testedPort: UsbPort, finishedAt: Date) => ({
+    ...newRun(testedPort, startedAt),
+    step: "passed" as const,
+    finishedAt,
   });
 
-  test("holds a native usb port for a moment after the write, while the board restarts", () => {
-    const finishedAt = new Date("2026-12-07T09:00:09Z");
-    const native = { ...newRun(nativePort, finishedAt), step: "passed" as const, finishedAt };
-    const bridge = { ...newRun(port, finishedAt), step: "passed" as const, finishedAt };
+  test("keeps a board's port while it is tested, and lets it go after", () => {
+    const watched = comparePorts(emptyWatch(), [port], new Set()).watch;
+    const running = newRun(port, startedAt);
+    const passed = finished(port, new Date("2026-12-07T09:00:09Z"));
 
-    assert.deepEqual(heldAddresses([native, bridge], now), new Set([nativePort.address]));
-    assert.deepEqual(heldAddresses([native], new Date("2026-12-07T09:00:13Z")), new Set());
+    assert.deepEqual(comparePorts(watched, [], heldSockets([running], now)).unplugged, []);
+    assert.deepEqual(comparePorts(watched, [], heldSockets([passed], now)).unplugged, [
+      port.address,
+    ]);
+  });
+
+  test("takes a native usb board back at another address in its socket, not as a new board", () => {
+    const running = newRun(nativePort, startedAt);
+    const watched = comparePorts(emptyWatch(), [nativePort], new Set()).watch;
+    const elsewhere = { ...nativePort, address: "/dev/ttyACM1" };
+
+    const gone = comparePorts(watched, [], heldSockets([running], now));
+    const back = comparePorts(gone.watch, [elsewhere], heldSockets([running], now));
+    const afterRun = comparePorts(back.watch, [elsewhere], new Set());
+
+    assert.deepEqual(gone.unplugged, []);
+    assert.deepEqual(back.plugged, []);
+    assert.deepEqual(afterRun.plugged, []);
+    assert.deepEqual(afterRun.unplugged, [nativePort.address]);
+  });
+
+  test("counts a new address in a usb serial chip board's socket as a new board", () => {
+    const running = newRun(port, startedAt);
+    const watched = comparePorts(emptyWatch(), [port], new Set()).watch;
+    const secondPort = { ...port, address: "/dev/cu.usbserial-111" };
+
+    const changes = comparePorts(watched, [port, secondPort], heldSockets([running], now));
+
+    assert.deepEqual(changes.plugged, [secondPort]);
+  });
+
+  test("keeps a native usb board's socket for a moment after the run, while it restarts", () => {
+    const finishedAt = new Date("2026-12-07T09:00:09Z");
+    const runs = [finished(nativePort, finishedAt), finished(port, finishedAt)];
+    const watched = comparePorts(emptyWatch(), [nativePort, port], new Set()).watch;
+
+    const soon = comparePorts(watched, [], heldSockets(runs, now));
+    const later = comparePorts(watched, [], heldSockets(runs, new Date("2026-12-07T09:00:13Z")));
+
+    assert.deepEqual(soon.unplugged, [port.address]);
+    assert.deepEqual(later.unplugged, [nativePort.address, port.address]);
   });
 });
 

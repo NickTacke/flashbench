@@ -1,7 +1,7 @@
 import { candidateKinds } from "./boardKinds.ts";
 import { isFinished, type RunDeps, testBoard } from "./boardRun.ts";
 import type { PortLister } from "./ports.ts";
-import { comparePorts, emptyWatch, type PortWatch } from "./portWatch.ts";
+import { boardSocket, comparePorts, emptyWatch, type PortWatch } from "./portWatch.ts";
 import type { BoardKindId, BoardRun } from "./types.ts";
 
 // a swap by hand takes longer than this, so no board is missed
@@ -27,19 +27,20 @@ export type Tester = {
   stop: () => void;
 };
 
-// the ports whose board must not count as unplugged when its port is gone for a moment
-export function heldAddresses(runs: BoardRun[], now: Date): Set<string> {
+// the sockets whose board must not count as unplugged when its port is gone for
+// a moment, nor as a new board when its port comes back; see boardSocket
+export function heldSockets(runs: BoardRun[], now: Date): Set<string> {
   const held = new Set<string>();
 
   for (const run of runs) {
     if (!isFinished(run)) {
-      held.add(run.port.address);
+      held.add(boardSocket(run.port));
       continue;
     }
 
     const sinceFinishMs = now.getTime() - (run.finishedAt?.getTime() ?? 0);
     if (run.port.device.connection === "native-usb" && sinceFinishMs < NATIVE_USB_RESTART_MS) {
-      held.add(run.port.address);
+      held.add(boardSocket(run.port));
     }
   }
 
@@ -74,7 +75,7 @@ export function startTester(deps: TesterDeps): Tester {
   const poll = async () => {
     try {
       const present = await deps.ports.listUsbPorts();
-      const changes = comparePorts(watch, present, heldAddresses(runs, deps.now()));
+      const changes = comparePorts(watch, present, heldSockets(runs, deps.now()));
       watch = changes.watch;
       pollError = "";
 
