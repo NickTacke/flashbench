@@ -108,18 +108,34 @@ function drawTesting(
   });
   drawRuns(frame, inset(list, [0, 1]), runs, pluggedAddresses);
 
-  const message = footerMessage(screen.state);
-  text(frame, footer.x, footer.y, truncate(message.text, footer.columns), on(message.style));
-  const logNote = `log: ${screen.logPath}`;
-  if (footer.columns > message.text.length + logNote.length + 4) {
-    text(frame, footer.x + footer.columns - logNote.length, footer.y, logNote, on(palette.muted));
+  drawFooter(frame, footer, footerMessage(screen.state), screen.logPath);
+}
+
+type FooterMessage = { text: string; detail: string; style: StyleInput };
+
+function drawFooter(frame: Frame, rect: Frame["rect"], message: FooterMessage, logPath: string) {
+  const right = rect.x + rect.columns;
+  let x = text(frame, rect.x, rect.y, truncate(message.text, rect.columns), on(message.style));
+
+  const detailColumns = right - x - 2;
+  if (message.detail !== "" && detailColumns > 0) {
+    x = text(frame, x + 2, rect.y, truncate(message.detail, detailColumns), on(palette.muted));
+  }
+
+  const logNote = `log: ${logPath}`;
+  if (right - x > logNote.length + 4) {
+    text(frame, right - logNote.length, rect.y, logNote, on(palette.muted));
   }
 }
 
 // the newest board's full problem while it is still plugged in, since the table cuts it off
-function footerMessage(state: TesterState): { text: string; style: StyleInput } {
+function footerMessage(state: TesterState): FooterMessage {
   if (state.pollError !== "") {
-    return { text: `Reading the ports failed: ${state.pollError}`, style: palette.failed };
+    return {
+      text: `Reading the ports failed: ${state.pollError}`,
+      detail: "",
+      style: palette.failed,
+    };
   }
 
   const newest = state.runs[0];
@@ -129,10 +145,10 @@ function footerMessage(state: TesterState): { text: string; style: StyleInput } 
     problem !== undefined &&
     state.pluggedAddresses.has(newest.port.address)
   ) {
-    return { text: problemLabel(problem), style: palette.failed };
+    return { text: problemLabel(problem), detail: newest.detail, style: palette.failed };
   }
 
-  return { text: "Plug in a board. Press q to quit.", style: palette.muted };
+  return { text: "Plug in a board. Press q to quit.", detail: "", style: palette.muted };
 }
 
 function drawHeader(frame: Frame, rect: Frame["rect"], batchName: string, runs: BoardRun[]) {
