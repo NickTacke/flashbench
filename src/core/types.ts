@@ -21,6 +21,15 @@ export type BoardReport = {
   chip: string;
 };
 
+// why hello world did not answer, read from what the board sent instead
+export type BootProblem =
+  | "no-output"
+  | "boot-loop"
+  | "crash"
+  | "brownout"
+  | "download-mode"
+  | "other-output";
+
 export type Problem =
   | "port-busy"
   | "no-connection"
