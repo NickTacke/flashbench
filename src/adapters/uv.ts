@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { downloadAndUnpack, findFile } from "./pinnedDownload.ts";
 
 // three weeks old when pinned; it installs python, esptool and pyserial
 export const UV_VERSION = "0.13.9";
@@ -52,7 +51,8 @@ export async function findOrInstallUv(cacheDir: string, onStatus: (text: string)
   }
 
   onStatus(`Downloading uv ${UV_VERSION} (first start only)`);
-  await downloadUv(release, installDir);
+  const url = `https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${release.asset}`;
+  await downloadAndUnpack({ url, sha256: release.sha256 }, installDir);
 
   const downloaded = findFile(installDir, UV_BINARY);
   if (downloaded === null) {
@@ -60,52 +60,4 @@ export async function findOrInstallUv(cacheDir: string, onStatus: (text: string)
   }
 
   return downloaded;
-}
-
-async function downloadUv(release: UvRelease, installDir: string) {
-  const url = `https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${release.asset}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`download ${url}: HTTP ${response.status}`);
-  }
-
-  const archive = new Uint8Array(await response.arrayBuffer());
-  const sha256 = createHash("sha256").update(archive).digest("hex");
-  if (sha256 !== release.sha256) {
-    throw new Error(`download ${url}: checksum ${sha256} does not match ${release.sha256}`);
-  }
-
-  rmSync(installDir, { recursive: true, force: true });
-  mkdirSync(installDir, { recursive: true });
-  const archivePath = join(installDir, release.asset);
-  await Bun.write(archivePath, archive);
-
-  const unpack = Bun.spawnSync([systemTar(), "-xf", archivePath, "-C", installDir]);
-  rmSync(archivePath);
-  if (unpack.exitCode !== 0) {
-    throw new Error(`unpack ${release.asset}: ${unpack.stderr.toString().trim()}`);
-  }
-}
-
-// tar ships with macOS, Linux and Windows 10 and later, and reads zip files too;
-// on Windows the one in System32, because a GNU tar from Git reads C: as a host
-function systemTar(): string {
-  if (process.platform !== "win32") {
-    return "tar";
-  }
-
-  return join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
-}
-
-function findFile(directory: string, name: string): string | null {
-  if (!existsSync(directory)) {
-    return null;
-  }
-
-  const entries = readdirSync(directory, { recursive: true, encoding: "utf8" });
-  const match = entries.find(
-    (entry) => entry === name || entry.endsWith(`/${name}`) || entry.endsWith(`\\${name}`),
-  );
-
-  return match === undefined ? null : join(directory, match);
 }
