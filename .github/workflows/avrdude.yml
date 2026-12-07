@@ -63,7 +63,7 @@ jobs:
             exit 1
           fi
 
-          version=$("$binary" -? 2>&1 | grep -i "version" | head -1)
+          version=$("$binary" --version 2>&1)
           echo "$version"
           grep -q "${AVRDUDE_VERSION}" <<<"$version"
 
