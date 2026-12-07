@@ -37,8 +37,11 @@ There are builds for macOS (Apple silicon and Intel), Linux (x64 and arm64, so a
 Raspberry Pi works too) and Windows (x64).
 
 Nothing else needs to be installed. On first start flashbench downloads
-[uv](https://docs.astral.sh/uv/) 0.13.9, and uv gets Python, esptool 5.3.1 and
-pyserial 3.5. That takes a minute once; after that it starts at once. Run
+[uv](https://docs.astral.sh/uv/) 0.13.9, and uv installs Python 3.14.10,
+esptool 5.3.1 and pyserial 3.5. Every Python package is pinned and checked
+against its hash in
+[`src/adapters/requirements.txt`](src/adapters/requirements.txt). That takes a
+minute once; after that it starts at once, without internet. Run
 `flashbench --prepare` to do it ahead of time, for a bench without internet.
 Everything goes in one cache folder (`~/Library/Caches/flashbench`,
 `~/.cache/flashbench` or `%LOCALAPPDATA%\flashbench`; set `FLASHBENCH_CACHE` to
@@ -120,7 +123,8 @@ on, some boards (the ESPduino-32, for one) stay in reset.
   one board, `tester.ts` watches the ports, `greeting.ts` reads hello world's
   answer, `bootOutput.ts` reads why a board did not answer, `ports.ts` holds
   the interfaces the adapters fill in.
-- `src/adapters`: uv, esptool, serial through pyserial (`serial_helper.py`),
+- `src/adapters`: uv, the Python environment (`pythonEnvironment.ts`, from
+  `requirements.txt`), esptool, serial through pyserial (`serial_helper.py`),
   the port list from `/dev`, the images and the log file.
 - `src/ui`: the screen, drawn with [tui](https://github.com/vercel-labs/tui).
 - `src/setup.ts`: gets the tools ready; `src/main.ts`: options and wiring.
@@ -141,6 +145,8 @@ bun run typecheck
 bun run firmware:test  # firmware helpers, with the system C++ compiler
 bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 core 3.3.13)
 bun run firmware:check # fails when images/ is older than the sketch
+bun run requirements:compile # pin src/adapters/requirements.in into requirements.txt
+bun run requirements:check   # fails when requirements.txt doesn't match requirements.in
 ```
 
 A tag `v<version>` builds every platform and publishes a release.
