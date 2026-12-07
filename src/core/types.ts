@@ -18,7 +18,7 @@ export type UsbDevice = {
 
 export type UsbPort = {
   address: string;
-  connection: Connection;
+  device: UsbDevice;
 };
 
 export type ChipInfo = {

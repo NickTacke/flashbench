@@ -9,7 +9,7 @@ import type { ChipInfo, UsbPort } from "../src/core/types.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
-  connection: "usb-serial-chip",
+  device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {
   name: "ESP32-D0WD-V3",
@@ -68,7 +68,7 @@ describe("held ports", () => {
   const nativePort: UsbPort = {
     ...port,
     address: "/dev/cu.usbmodem1101",
-    connection: "native-usb",
+    device: { connection: "native-usb", boardKinds: ["esp32"] },
   };
   const now = new Date("2026-12-07T09:00:10Z");
 

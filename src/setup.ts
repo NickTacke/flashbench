@@ -2,7 +2,6 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { unpackBundledImages } from "./adapters/bundledImages.ts";
 import { cacheDirectory } from "./adapters/cacheDirectory.ts";
-import { createDevPortLister } from "./adapters/devPorts.ts";
 import { createEsptool, esptoolPath, prepareEsptool } from "./adapters/esptool.ts";
 import { createImageStore, missingImages } from "./adapters/images.ts";
 import {
@@ -48,8 +47,10 @@ export async function prepareTools(
   onStatus("Getting esptool and pyserial ready");
   await Promise.all([prepareEsptool(esptool), prepareSerialHelper(helper)]);
 
-  const ports =
-    process.platform === "win32" ? createWatchedPortLister(helper) : createDevPortLister();
-
-  return { ports, serial: createSerialReader(helper), flasher: createEsptool(esptool), images };
+  return {
+    ports: createWatchedPortLister(helper),
+    serial: createSerialReader(helper),
+    flasher: createEsptool(esptool),
+    images,
+  };
 }

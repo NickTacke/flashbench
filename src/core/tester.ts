@@ -37,7 +37,7 @@ export function heldAddresses(runs: BoardRun[], now: Date): Set<string> {
     }
 
     const sinceFinishMs = now.getTime() - (run.finishedAt?.getTime() ?? 0);
-    if (run.port.connection === "native-usb" && sinceFinishMs < NATIVE_USB_RESTART_MS) {
+    if (run.port.device.connection === "native-usb" && sinceFinishMs < NATIVE_USB_RESTART_MS) {
       held.add(run.port.address);
     }
   }

@@ -8,7 +8,7 @@ import { drawScreen } from "../src/ui/view.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
-  connection: "usb-serial-chip",
+  device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {
   name: "ESP32-D0WD-V3",
