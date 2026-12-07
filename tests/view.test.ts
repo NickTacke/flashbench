@@ -1,5 +1,5 @@
+import { describe, test } from "bun:test";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
 import { createTestApp } from "tui";
 import { newRun } from "../src/core/boardRun.ts";
 import type { TesterState } from "../src/core/tester.ts";
