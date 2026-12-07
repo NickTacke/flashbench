@@ -16,36 +16,60 @@ It handles ESP32, ESP32-S3, ESP32-C3 and ESP32-C6 boards for now.
 After a run the board keeps hello world: the LED blinks (2 s on, 1 s off) and the
 serial port prints the chip, flash, MAC and uptime at 115200 baud.
 
-## Requirements
+## Install
 
-- Node 24 or later
-- [arduino-cli](https://arduino.github.io/arduino-cli/latest/installation/), for
-  the serial monitor
-- [uv](https://docs.astral.sh/uv/), to run esptool 5.3.1 through `uvx`
+macOS and Linux:
 
-Without uv, flashbench uses the esptool that comes with the arduino-cli esp32
-core. That one unpacks itself on every start and adds about 3 seconds per call.
-Set `FLASHBENCH_ESPTOOL` to use another esptool.
+```
+curl -fsSL https://raw.githubusercontent.com/NickTacke/flashbench/main/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```
+irm https://raw.githubusercontent.com/NickTacke/flashbench/main/install.ps1 | iex
+```
+
+This puts one file on your computer: `~/.local/bin/flashbench`, or
+`%LOCALAPPDATA%\Programs\flashbench\flashbench.exe` on Windows. You can also
+download it from the [releases](https://github.com/NickTacke/flashbench/releases).
+There are builds for macOS (Apple silicon and Intel), Linux (x64 and arm64, so a
+Raspberry Pi works too) and Windows (x64).
+
+Nothing else needs to be installed. On first start flashbench downloads
+[uv](https://docs.astral.sh/uv/) 0.13.9, and uv gets Python, esptool 5.3.1 and
+pyserial 3.5. That takes a minute once; after that it starts at once. Run
+`flashbench --prepare` to do it ahead of time, for a bench without internet.
+Everything goes in one cache folder (`~/Library/Caches/flashbench`,
+`~/.cache/flashbench` or `%LOCALAPPDATA%\flashbench`; set `FLASHBENCH_CACHE` to
+use another).
+
+On Linux your user needs to be in the `dialout` group (`uucp` on Arch) to use
+serial ports; the installer says so when you are not. On Windows, a board with a
+CH340 or CP210x chip needs its driver, which Windows Update usually installs
+when you plug it in.
 
 ## Use
 
 ```
-npm install
-npm start
+flashbench
 ```
 
 Name the batch, press Enter, and plug in boards. Press `q` to quit.
 
 ```
-node src/main.ts [options]
+flashbench [options]
 
-  --firmware <dir>  hello world images to write (default: the bundled ones)
+  --firmware <dir>  hello world images to write (default: the built-in ones)
   --logs <dir>      where the batch logs go (default: ~/flashbench-logs)
+  --prepare         download what flashbench needs, then exit
+  --version         show the version
   --help            show this help
 ```
 
 `--firmware` takes a folder with your own `hello-world-<chip>.bin` images; see
-[firmware/README.md](firmware/README.md) for what they need to print.
+[firmware/README.md](firmware/README.md) for what they need to print. Set
+`FLASHBENCH_ESPTOOL` to use another esptool.
 
 If a native USB board (S3, C3, C6) is not found, hold BOOT while plugging it in.
 Close the Arduino IDE serial monitor and other serial tools: they hold the port.
@@ -67,35 +91,40 @@ On macOS and Linux it reads the device names in `/dev` four times a second:
 `ttyACM` are the chip's own USB. A port that disappears counts as unplugged at
 once, so a board swapped for another is tested too. A native USB port that
 drops off during a run, or for 3 seconds after it while the board restarts, is
-kept. On Windows it asks `arduino-cli board list`.
+kept. On Windows pyserial lists the COM ports and their USB vendor.
 
-The serial monitor opens with DTR and RTS off on USB serial chip boards. With
-them on, some boards (the ESPduino-32, for one) stay in reset.
+The serial port opens with DTR and RTS off on USB serial chip boards. With them
+on, some boards (the ESPduino-32, for one) stay in reset.
 
 ## Layout
 
 - `src/core`: the rules, with no process or terminal code. `boardRun.ts` tests
   one board, `tester.ts` watches the ports, `greeting.ts` reads hello world's
   answer, `ports.ts` holds the interfaces the adapters fill in.
-- `src/adapters`: arduino-cli (ports and serial monitor), esptool, the image
-  folder and the log file.
+- `src/adapters`: uv, esptool, serial through pyserial (`serial_helper.py`),
+  the port list from `/dev`, the images and the log file.
 - `src/ui`: the screen, drawn with [tui](https://github.com/vercel-labs/tui).
-- `src/main.ts`: options and wiring.
-- `firmware/hello-world`: the sketch; `images/` holds its builds.
-
-Serial goes through `arduino-cli monitor` rather than the `serialport` package,
-so there are no native addons.
+- `src/setup.ts`: gets the tools ready; `src/main.ts`: options and wiring.
+- `firmware/hello-world`: the sketch; `images/` holds its builds, which go
+  inside the flashbench file.
 
 ## Development
 
+Needs [Bun](https://bun.sh) 1.4.5.
+
 ```
-npm test               # app tests
-npm run lint
-npm run typecheck
-npm run firmware:test  # firmware helpers, with the system C++ compiler
-npm run firmware:build # rebuild images/ (arduino-cli, esp32 core 3.3.13)
-npm run firmware:check # fails when images/ is older than the sketch
+bun install
+bun start              # run from source
+bun run build          # dist/flashbench for this computer
+bun test
+bun run lint
+bun run typecheck
+bun run firmware:test  # firmware helpers, with the system C++ compiler
+bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 core 3.3.13)
+bun run firmware:check # fails when images/ is older than the sketch
 ```
+
+A tag `v<version>` builds every platform and publishes a release.
 
 ## License
 
