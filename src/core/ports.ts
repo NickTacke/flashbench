@@ -13,15 +13,21 @@ export interface Esp32Flasher {
   ): Promise<void>;
 }
 
+export type SerialReply = {
+  // the first line that matched, or null when none came within the timeout
+  line: string | null;
+  // the last lines the board sent, oldest first, without empty ones
+  heard: string[];
+};
+
 export interface SerialReader {
-  // sends request every second and resolves with the first line that matches,
-  // or null after timeoutMs
+  // sends request every second until a line matches or timeoutMs has passed
   waitForLine(
     port: UsbPort,
     matches: (line: string) => boolean,
     request: string,
     timeoutMs: number,
-  ): Promise<string | null>;
+  ): Promise<SerialReply>;
 }
 
 export interface ImageStore {
