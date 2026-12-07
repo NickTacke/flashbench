@@ -77,6 +77,13 @@ describe("testing screen", () => {
       port: serialChipPort,
     };
     const uno = { ...unknown, kind: "uno" as const };
+    const unoR4 = {
+      ...unknown,
+      port: {
+        ...port,
+        device: { connection: "native-usb" as const, boardKinds: ["uno-r4" as const] },
+      },
+    };
 
     assert.ok(
       footerFor(unknown).includes(
@@ -85,6 +92,9 @@ describe("testing screen", () => {
     );
     assert.ok(
       footerFor(uno).includes("No connection. Try another cable and plug the board in again."),
+    );
+    assert.ok(
+      footerFor(unoR4).includes("No connection. Try another cable and plug the board in again."),
     );
   });
 
