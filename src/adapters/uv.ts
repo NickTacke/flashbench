@@ -2,8 +2,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-// three weeks old when pinned; esptool and pyserial run through it
+// three weeks old when pinned; it installs python, esptool and pyserial
 export const UV_VERSION = "0.13.9";
+// the newest 3.14 this uv downloads; requirements.txt is compiled for it
+export const PYTHON_VERSION = "3.14.10";
 
 type UvRelease = { asset: string; sha256: string };
 

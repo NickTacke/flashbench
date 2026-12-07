@@ -1,0 +1,12 @@
+# the python packages flashbench runs; `bun run requirements:compile` pins them
+# and everything they need, with hashes, into requirements.txt
+
+# the version arduino-esp32 3.3.13 ships, which the images are built with
+esptool==5.3.1
+pyserial==3.5
+
+# bitstring 5 drops BitStream, which espefuse from esptool 5.3.1 imports
+bitstring<5
+
+# esptool comes only as source, and uv builds it with this
+setuptools>=64
