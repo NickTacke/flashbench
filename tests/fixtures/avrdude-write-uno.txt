@@ -1,0 +1,28 @@
+Avrdude version 8.3
+Copyright see https://github.com/avrdudes/avrdude/blob/main/AUTHORS
+
+User configuration file is not provided/readable
+
+Using port            : /dev/ttys001
+Using programmer      : arduino
+Setting baud rate     : 115200
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+AVR part              : ATmega328P
+Programming modes     : SPM, ISP, HVPP, debugWIRE
+Programmer type       : Arduino
+Description           : Arduino bootloader using STK500 v1 protocol
+HW Version            : 3
+FW Version            : 8.3
+
+AVR device initialized and ready to accept instructions
+Device signature = 1E 95 0F (ATmega328P, ATA6614Q, LGT8F328P)
+Reading 5482 bytes for flash from input file hello-world-atmega328p.hex
+in 1 section [0, 0x1569]: 43 pages and 22 pad bytes
+Writing 5482 bytes to flash
+Writing | ################################################## | 100% 0.00s
+Reading | ################################################## | 100% 0.00s
+5482 bytes of flash verified
+
+Avrdude done.  Thank you.

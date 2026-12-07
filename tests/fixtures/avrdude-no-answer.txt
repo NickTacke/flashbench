@@ -1,0 +1,52 @@
+Avrdude version 8.3
+Copyright see https://github.com/avrdudes/avrdude/blob/main/AUTHORS
+
+User configuration file is not provided/readable
+
+Using port            : /dev/ttys001
+Using programmer      : arduino
+Setting baud rate     : 115200
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 1 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 2 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 3 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 4 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 5 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 6 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 7 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 8 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 9 of 10: not in sync: resp=0x00
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+Error: programmer is not responding
+Warning: attempt 10 of 10: not in sync: resp=0x00
+Error: unable to open port /dev/ttys001 for programmer arduino
+
+Avrdude done.  Thank you.

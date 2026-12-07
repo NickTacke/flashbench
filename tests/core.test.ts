@@ -9,7 +9,7 @@ import type { ChipInfo, UsbPort } from "../src/core/types.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
-  connection: "usb-serial-chip",
+  device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {
   name: "ESP32-D0WD-V3",
@@ -17,6 +17,7 @@ const chip: ChipInfo = {
   mac: "aa:bb:cc:dd:ee:ff",
   flashBytes: 4194304,
 };
+const avrChip: ChipInfo = { name: "ATmega328P", family: "ATmega328P", mac: "", flashBytes: null };
 
 describe("greeting", () => {
   test("reads the chip row of hello world", () => {
@@ -32,6 +33,12 @@ describe("greeting", () => {
   test("passes the same chip family and fails another", () => {
     assert.deepEqual(problemsIn({ chip: "ESP32-D0WD-V3" }, chip), []);
     assert.deepEqual(problemsIn({ chip: "ESP32-S3" }, chip), ["chip-mismatch"]);
+  });
+
+  test("passes an avr that names the chip avrdude found, and fails another", () => {
+    assert.deepEqual(problemsIn({ chip: "ATmega328P" }, avrChip), []);
+    assert.deepEqual(problemsIn({ chip: "ATmega2560" }, avrChip), ["chip-mismatch"]);
+    assert.deepEqual(problemsIn({ chip: "1E950F" }, avrChip), ["chip-mismatch"]);
   });
 });
 
@@ -68,7 +75,7 @@ describe("held ports", () => {
   const nativePort: UsbPort = {
     ...port,
     address: "/dev/cu.usbmodem1101",
-    connection: "native-usb",
+    device: { connection: "native-usb", boardKinds: ["esp32"] },
   };
   const now = new Date("2026-12-07T09:00:10Z");
 
@@ -100,6 +107,19 @@ describe("batch log", () => {
     assert.equal(
       logLine(run, "NodeMCU, december", new Date("2026-12-07T09:01:00Z")),
       '2026-12-07T09:01:00.000Z,"NodeMCU, december",/dev/cu.usbserial-110,ESP32-D0WD-V3,aa:bb:cc:dd:ee:ff,4,passed,',
+    );
+  });
+
+  test("leaves the mac and flash size of an avr board empty", () => {
+    const run = {
+      ...newRun(port, new Date("2026-12-07T09:00:00Z")),
+      step: "passed" as const,
+      chip: avrChip,
+    };
+
+    assert.equal(
+      logLine(run, "Uno", new Date("2026-12-07T09:01:00Z")),
+      "2026-12-07T09:01:00.000Z,Uno,/dev/cu.usbserial-110,ATmega328P,,,passed,",
     );
   });
 

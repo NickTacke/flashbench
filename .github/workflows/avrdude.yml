@@ -1,0 +1,89 @@
+name: avrdude
+
+# avrdude has no native build for Apple silicon (the official, Arduino and
+# PlatformIO macOS builds are all x86_64), so flashbench builds its own:
+# serial programmers only, linked against system libraries alone. A tag
+# avrdude-v<version> publishes it as a release asset that flashbench pins.
+
+on:
+  push:
+    branches: [build/avrdude-arm64]
+    tags: ["avrdude-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  AVRDUDE_VERSION: "8.3"
+  AVRDUDE_SOURCE_SHA256: 6c6fe3606f2ef331e502fb9c1d418ba09eb9705e811efbe18259025a9787ee3d
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Download the source
+        run: |
+          curl -fsSL "https://github.com/avrdudes/avrdude/archive/refs/tags/v${AVRDUDE_VERSION}.tar.gz" -o source.tar.gz
+          echo "${AVRDUDE_SOURCE_SHA256}  source.tar.gz" | shasum -a 256 -c
+          tar -xzf source.tar.gz
+
+      - name: Build
+        run: |
+          # ignore Homebrew, so no library outside macOS gets linked in
+          cmake -S "avrdude-${AVRDUDE_VERSION}" -B build \
+            -D CMAKE_BUILD_TYPE=Release \
+            -D CMAKE_OSX_ARCHITECTURES=arm64 \
+            -D CMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -D CMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local" \
+            -D FORCE_DISABLE_PYTHON_SUPPORT=ON
+          cmake --build build --config Release -j 4
+
+      - name: Package
+        run: |
+          package="avrdude_v${AVRDUDE_VERSION}_macOS_arm64"
+          mkdir -p "$package/bin" "$package/etc"
+          cp build/src/avrdude "$package/bin/"
+          cp build/src/avrdude.conf "$package/etc/"
+          cp "avrdude-${AVRDUDE_VERSION}/COPYING" "$package/LICENSE.txt"
+          tar -czf "$package.tar.gz" "$package"
+          shasum -a 256 "$package.tar.gz" | tee "$package.tar.gz.sha256"
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+
+      - name: Check
+        run: |
+          binary="$PACKAGE/bin/avrdude"
+          file "$binary"
+          file "$binary" | grep -q "arm64"
+
+          # only libraries that ship with macOS
+          otool -L "$binary"
+          if otool -L "$binary" | tail -n +2 | grep -vE "^\s+/(usr/lib|System)/"; then
+            echo "links a library outside macOS" >&2
+            exit 1
+          fi
+
+          version=$("$binary" --version 2>&1)
+          echo "$version"
+          grep -q "${AVRDUDE_VERSION}" <<<"$version"
+
+          # the programmers flashbench uses, read from the packaged config
+          programmers=$("$binary" -c '?' 2>&1 || true)
+          for programmer in arduino wiring avr109; do
+            if ! grep -qE "^\s*$programmer\s" <<<"$programmers"; then
+              echo "programmer $programmer missing" >&2
+              head -20 <<<"$programmers"
+              exit 1
+            fi
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.PACKAGE }}
+          path: ${{ env.PACKAGE }}.tar.gz*
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/avrdude-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$PACKAGE.tar.gz" "$PACKAGE.tar.gz.sha256" --repo "$GITHUB_REPOSITORY" --title "avrdude $AVRDUDE_VERSION for Apple silicon" --notes "avrdude $AVRDUDE_VERSION built from source for macOS on Apple silicon, serial programmers only. flashbench downloads it."

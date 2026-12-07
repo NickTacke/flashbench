@@ -8,7 +8,7 @@ import { drawScreen } from "../src/ui/view.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
-  connection: "usb-serial-chip",
+  device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {
   name: "ESP32-D0WD-V3",
@@ -61,6 +61,45 @@ describe("testing screen", () => {
 
     assert.ok(screen.includes("1 passed  1 failed"));
     assert.ok(screen.includes("No connection. Hold BOOT and plug the board in again."));
+  });
+
+  test("gives advice for the board kinds a port without an answer could hold", () => {
+    const serialChipPort: UsbPort = {
+      ...port,
+      device: { connection: "usb-serial-chip", boardKinds: ["esp32", "uno", "nano-old", "mega"] },
+    };
+    const footerFor = (failed: BoardRun) =>
+      screenOf({ runs: [failed], pluggedAddresses: new Set([port.address]), pollError: "" }, 110);
+    const unknown = {
+      ...run({ step: "failed", problems: ["no-connection"] }),
+      port: serialChipPort,
+    };
+    const uno = { ...unknown, kind: "uno" as const };
+
+    assert.ok(
+      footerFor(unknown).includes(
+        "No connection. Try another cable, or hold BOOT on an ESP32 and plug it in again.",
+      ),
+    );
+    assert.ok(
+      footerFor(uno).includes("No connection. Try another cable and plug the board in again."),
+    );
+  });
+
+  test("names an avr chip in the chip column", () => {
+    const avrChip: ChipInfo = {
+      name: "ATmega328P",
+      family: "ATmega328P",
+      mac: "",
+      flashBytes: null,
+    };
+    const state = {
+      runs: [run({ step: "passed", kind: "uno", chip: avrChip })],
+      pluggedAddresses: new Set<string>(),
+      pollError: "",
+    };
+
+    assert.match(screenOf(state, 110), /usbserial-110\s+ATmega328P\s+passed/);
   });
 
   test("follows the newest problem with what the board said", () => {

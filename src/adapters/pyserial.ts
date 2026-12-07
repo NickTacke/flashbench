@@ -2,9 +2,9 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { connectionFrom } from "../core/chips.ts";
 import type { PortLister, SerialReader } from "../core/ports.ts";
 import type { UsbPort } from "../core/types.ts";
+import { usbDeviceFor } from "../core/usbDevices.ts";
 import helperSource from "./serial_helper.py" with { type: "text" };
 
 const FIRST_REQUEST_MS = 300;
@@ -44,18 +44,20 @@ export async function prepareSerialHelper(helper: SerialHelper): Promise<void> {
   }
 }
 
-type ListedPort = { address?: unknown; vid?: unknown };
+type ListedPort = { address?: unknown; vid?: unknown; pid?: unknown };
 
+// keeps the ports whose usb id flashbench knows, with what can be behind them
 export function usbPortsFromJson(line: string): UsbPort[] {
   const listed = JSON.parse(line) as ListedPort[];
 
-  return listed.flatMap((port) => {
-    const connection = typeof port.vid === "number" ? connectionFrom(port.vid) : null;
-    if (typeof port.address !== "string" || connection === null) {
+  return listed.flatMap(({ address, vid, pid }) => {
+    if (typeof address !== "string" || typeof vid !== "number" || typeof pid !== "number") {
       return [];
     }
 
-    return [{ address: port.address, connection }];
+    const device = usbDeviceFor(vid, pid);
+
+    return device === null ? [] : [{ address, device }];
   });
 }
 
@@ -76,7 +78,7 @@ export function createWatchedPortLister(helper: SerialHelper): PortLister {
 // a usb serial bridge wires DTR and RTS to the boot and reset pins; with both
 // on an ESPduino stays in reset, so they stay off
 export function monitorLines(port: UsbPort): { dtr: string; rts: string } {
-  if (port.connection === "native-usb") {
+  if (port.device.connection === "native-usb") {
     return { dtr: "1", rts: "1" };
   }
 

@@ -2,7 +2,7 @@ import { describe, test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { usbPortsIn } from "../src/adapters/devPorts.ts";
+import { avrdudeReleaseFor } from "../src/adapters/avrdudeDownload.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
 import {
   createSerialReader,
@@ -12,40 +12,39 @@ import {
 } from "../src/adapters/pyserial.ts";
 import { uvReleaseFor } from "../src/adapters/uv.ts";
 import { chipFamilyFrom } from "../src/core/chips.ts";
+import type { UsbPort } from "../src/core/types.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
 
+const serialChipPort: UsbPort = {
+  address: "/dev/cu.usbserial-110",
+  device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
+};
+
 describe("pyserial port list", () => {
-  test("keeps known usb serial chips and espressif usb, drops other vendors", () => {
+  test("keeps the ports of known usb ids, with the board kinds they can hold", () => {
     const line = JSON.stringify([
-      { address: "COM3", vid: 0x1a86 },
-      { address: "COM4", vid: 0x303a },
-      { address: "COM5", vid: 0x05ac },
-      { address: "COM6", vid: null },
+      { address: "/dev/cu.usbserial-110", vid: 0x1a86, pid: 0x7523 },
+      { address: "/dev/cu.usbmodem1101", vid: 0x303a, pid: 0x1001 },
+      { address: "/dev/cu.usbmodem14201", vid: 0x2341, pid: 0x0043 },
+      { address: "/dev/cu.usbmodem3", vid: 0x05ac, pid: 0x8104 },
+      { address: "COM6", vid: null, pid: null },
     ]);
 
     assert.deepEqual(usbPortsFromJson(line), [
-      { address: "COM3", connection: "usb-serial-chip" },
-      { address: "COM4", connection: "native-usb" },
-    ]);
-  });
-});
-
-describe("usb serial devices", () => {
-  test("keeps usb serial ports from /dev and tells a serial chip from native usb", () => {
-    const names = [
-      "cu.usbserial-110",
-      "tty.usbserial-110",
-      "cu.usbmodem1101",
-      "cu.Bluetooth-Incoming-Port",
-      "cu.debug-console",
-      "ttyUSB0",
-    ];
-
-    assert.deepEqual(usbPortsIn(names), [
-      { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" },
-      { address: "/dev/cu.usbmodem1101", connection: "native-usb" },
-      { address: "/dev/ttyUSB0", connection: "usb-serial-chip" },
+      {
+        address: "/dev/cu.usbserial-110",
+        device: { connection: "usb-serial-chip", boardKinds: ["esp32", "uno", "nano-old", "mega"] },
+      },
+      {
+        address: "/dev/cu.usbmodem1101",
+        device: { connection: "native-usb", boardKinds: ["esp32"] },
+      },
+      // a usbmodem name, but an uno's usb serial chip: its port stays when the board resets
+      {
+        address: "/dev/cu.usbmodem14201",
+        device: { connection: "usb-serial-chip", boardKinds: ["uno"] },
+      },
     ]);
   });
 });
@@ -96,6 +95,11 @@ describe("chip family", () => {
     ["ESP32-C6", "ESP32-C6"],
     ["ESP32-S2", null],
     ["ESP8266EX", null],
+    ["ATmega328P", "ATmega328P"],
+    ["ATmega2560", "ATmega2560"],
+    ["ATmega328PB", null],
+    // hello world names a chip it doesn't know by its signature
+    ["1E950F", null],
   ];
 
   for (const [name, family] of families) {
@@ -107,9 +111,7 @@ describe("chip family", () => {
 
 describe("serial monitor", () => {
   test("keeps DTR and RTS off on a usb serial chip, so the board is not held in reset", () => {
-    const port = { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" } as const;
-
-    assert.deepEqual(monitorLines(port), { dtr: "0", rts: "0" });
+    assert.deepEqual(monitorLines(serialChipPort), { dtr: "0", rts: "0" });
   });
 
   test("passes on a line without colour codes and control characters", () => {
@@ -124,9 +126,13 @@ describe("serial monitor", () => {
     const script = `for (let i = 1; i <= 300; i++) console.log("\\u001b[0;31mE (57) boot: error " + i + "\\u001b[0m");
 setInterval(() => {}, 1000);`;
     const reader = createSerialReader([process.execPath, "-e", script]);
-    const port = { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" } as const;
 
-    const reply = await reader.waitForLine(port, (line) => line === "ready", "info", 1_000);
+    const reply = await reader.waitForLine(
+      serialChipPort,
+      (line) => line === "ready",
+      "info",
+      1_000,
+    );
 
     assert.equal(reply.line, null);
     assert.equal(reply.heard.at(-1), "E (57) boot: error 300");
@@ -134,18 +140,28 @@ setInterval(() => {}, 1000);`;
   });
 });
 
-describe("uv download", () => {
-  test("has a pinned download for every platform flashbench is built for", () => {
-    const platforms = [
-      ["darwin", "arm64"],
-      ["darwin", "x64"],
-      ["linux", "x64"],
-      ["linux", "arm64"],
-      ["win32", "x64"],
-    ];
+const BUILT_PLATFORMS = [
+  ["darwin", "arm64"],
+  ["darwin", "x64"],
+  ["linux", "x64"],
+  ["linux", "arm64"],
+  ["win32", "x64"],
+];
 
-    for (const [platform = "", arch = ""] of platforms) {
+describe("pinned downloads", () => {
+  test("uv has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
       assert.match(uvReleaseFor(platform, arch)?.sha256 ?? "", /^[0-9a-f]{64}$/);
+    }
+  });
+
+  test("avrdude has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
+      const release = avrdudeReleaseFor(platform, arch);
+
+      assert.match(release?.url ?? "", /^https:\/\/github\.com\//);
+      const sha256 = release?.sha256 ?? "";
+      assert.match(sha256, /^[0-9a-f]{64}$/, `avrdude for ${platform} ${arch}: ${sha256}`);
     }
   });
 });

@@ -145,7 +145,7 @@ function footerMessage(state: TesterState): FooterMessage {
     problem !== undefined &&
     state.pluggedAddresses.has(newest.port.address)
   ) {
-    return { text: problemLabel(problem), detail: newest.detail, style: palette.failed };
+    return { text: problemLabel(problem, newest), detail: newest.detail, style: palette.failed };
   }
 
   return { text: "Plug in a board. Press q to quit.", detail: "", style: palette.muted };

@@ -1,19 +1,33 @@
-export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6";
+// an avr chip by the name avrdude gives it
+export type AvrChip = "ATmega328P" | "ATmega2560";
+
+// the chips flashbench has a hello world image for
+export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6" | AvrChip;
 
 // how the board talks usb: through a usb serial chip such as a CH340, or the
 // esp32's own usb (S3, C3, C6), whose port drops off when the board restarts
 export type Connection = "usb-serial-chip" | "native-usb";
 
+// what a board can be, which decides the tool that writes it; see boardKinds.ts
+export type BoardKindId = "esp32" | "uno" | "nano-old" | "mega";
+
+// what sits behind a usb id: how it connects, and the board kinds it can hold, most likely first
+export type UsbDevice = {
+  connection: Connection;
+  boardKinds: readonly BoardKindId[];
+};
+
 export type UsbPort = {
   address: string;
-  connection: Connection;
+  device: UsbDevice;
 };
 
 export type ChipInfo = {
   name: string;
   family: ChipFamily | null;
   mac: string;
-  flashBytes: number;
+  // null when the chip's flash size is fixed, as on an avr
+  flashBytes: number | null;
 };
 
 // what hello world says about itself in its greeting
@@ -45,6 +59,8 @@ export type BoardRun = {
   startedAt: Date;
   finishedAt: Date | null;
   step: Step;
+  // null until a kind answered
+  kind: BoardKindId | null;
   writeProgress: number;
   chip: ChipInfo | null;
   report: BoardReport | null;

@@ -67,7 +67,7 @@ if (options.version) {
 
 const tools = await readyTools(options.firmware);
 if (options.prepare) {
-  process.stdout.write("flashbench is ready\n");
+  process.stdout.write(`flashbench is ready: ${tools.versions}\n`);
   process.exit(0);
 }
 
@@ -110,7 +110,7 @@ function startBatch() {
   tester = startTester({
     ports: tools.ports,
     serial: tools.serial,
-    flasher: tools.flasher,
+    flashers: tools.flashers,
     images: tools.images,
     now: () => new Date(),
     onChange: () => app.redraw(),

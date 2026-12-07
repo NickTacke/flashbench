@@ -1,0 +1,12 @@
+Avrdude version 8.3
+Copyright see https://github.com/avrdudes/avrdude/blob/main/AUTHORS
+
+User configuration file is not provided/readable
+
+Using port            : /dev/cu.Bluetooth-Incoming-Port
+Using programmer      : arduino
+Setting baud rate     : 115200
+OS error: cannot open port /dev/cu.Bluetooth-Incoming-Port: Resource busy
+Error: unable to open port /dev/cu.Bluetooth-Incoming-Port for programmer arduino
+
+Avrdude done.  Thank you.

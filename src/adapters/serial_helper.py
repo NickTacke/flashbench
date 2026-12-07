@@ -1,7 +1,8 @@
 """Serial access for flashbench, through pyserial.
 
 check            exit at once, which shows that python and pyserial work
-ports            print the USB serial ports as a JSON line whenever they change
+ports            print the USB serial ports with their USB vendor and product id,
+                 as a JSON line whenever they change
 monitor PORT DTR RTS
                  open PORT at 115200 baud with DTR and RTS on (1) or off (0),
                  pass stdin on to the board and print what the board sends
@@ -21,7 +22,11 @@ POLL_SECONDS = 0.25
 
 def usb_ports():
     return sorted(
-        ({"address": port.device, "vid": port.vid} for port in list_ports.comports() if port.vid is not None),
+        (
+            {"address": port.device, "vid": port.vid, "pid": port.pid}
+            for port in list_ports.comports()
+            if port.vid is not None
+        ),
         key=lambda port: port["address"],
     )
 

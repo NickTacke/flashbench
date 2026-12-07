@@ -1,0 +1,24 @@
+Avrdude version 8.3
+Copyright see https://github.com/avrdudes/avrdude/blob/main/AUTHORS
+
+User configuration file is not provided/readable
+
+Using port            : /dev/ttys001
+Using programmer      : wiring
+Setting baud rate     : 115200
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+AVR part              : ATmega2560
+Programming modes     : SPM, ISP, HVPP, JTAG
+Programmer type       : Wiring
+Description           : Wiring bootloader using STK500 v2 protocol
+Programmer model      : AVRISP
+HW version            : 2
+FW version controller : 2.02
+SCK period            : 0.1 us
+
+AVR device initialized and ready to accept instructions
+Device signature = 1E 98 01 (ATmega2560)
+
+Avrdude done.  Thank you.

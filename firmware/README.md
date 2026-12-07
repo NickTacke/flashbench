@@ -37,7 +37,7 @@ second and waits up to 8 seconds for a line like this:
 ```
 
 That is: the word `Chip`, then the chip model as one word. flashbench compares
-the model's family with what esptool found. Your own images (`--firmware`) only
+the model's family with the chip it read before writing. Your own images (`--firmware`) only
 need to answer `info` with that line; the rest of the output is free.
 
 The S3, C3 and C6 builds print on the chip's own USB (`CDCOnBoot=cdc`) and on

@@ -1,11 +1,4 @@
-import type { ChipFamily, Connection } from "./types.ts";
-
-const CONNECTION_BY_VENDOR_ID = new Map<number, Connection>([
-  [0x1a86, "usb-serial-chip"], // wch ch340
-  [0x10c4, "usb-serial-chip"], // silicon labs cp210x
-  [0x0403, "usb-serial-chip"], // ftdi
-  [0x303a, "native-usb"], // espressif
-]);
+import type { AvrChip, ChipFamily } from "./types.ts";
 
 const VARIANT_NAME = /^ESP32[-_ ]?(S3|C3|C6)(?![A-Z0-9])/;
 
@@ -13,9 +6,7 @@ const VARIANT_NAME = /^ESP32[-_ ]?(S3|C3|C6)(?![A-Z0-9])/;
 // ESP32-D2WDQ5, ESP32-U4WDH and ESP32-PICO-D4
 const CLASSIC_NAME = /^ESP32(?:$|[\s(]|-[DSU]\dWD|-PICO)/;
 
-export function connectionFrom(vendorId: number): Connection | null {
-  return CONNECTION_BY_VENDOR_ID.get(vendorId) ?? null;
-}
+const AVR_CHIPS: readonly AvrChip[] = ["ATmega328P", "ATmega2560"];
 
 export function chipFamilyFrom(name: string): ChipFamily | null {
   const normalized = name.trim().toUpperCase();
@@ -29,5 +20,5 @@ export function chipFamilyFrom(name: string): ChipFamily | null {
     return "ESP32";
   }
 
-  return null;
+  return AVR_CHIPS.find((chip) => chip.toUpperCase() === normalized) ?? null;
 }
