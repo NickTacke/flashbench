@@ -3,22 +3,29 @@
 `hello-world` is the sketch flashbench writes to every board. `build.sh` builds
 it for each chip into `images/` with its own arduino-cli setup (in
 `~/.cache/flashbench-arduino`, or `FLASHBENCH_CLI_HOME`), so an Arduino IDE
-install is left alone. `images/build-info.json` records the core, the board
+install is left alone. `images/build-info.json` records the cores, the board
 options and a hash of the sources; `bun run firmware:check` compares that hash.
 
 ## Images
 
-One merged image per chip, written at offset 0:
+One image per chip:
 
-| File                      | Chip     |
-| ------------------------- | -------- |
-| `hello-world-esp32.bin`   | ESP32    |
-| `hello-world-esp32s3.bin` | ESP32-S3 |
-| `hello-world-esp32c3.bin` | ESP32-C3 |
-| `hello-world-esp32c6.bin` | ESP32-C6 |
+| File                         | Chip       | Boards                  |
+| ---------------------------- | ---------- | ----------------------- |
+| `hello-world-esp32.bin`      | ESP32      |                         |
+| `hello-world-esp32s3.bin`    | ESP32-S3   |                         |
+| `hello-world-esp32c3.bin`    | ESP32-C3   |                         |
+| `hello-world-esp32c6.bin`    | ESP32-C6   |                         |
+| `hello-world-atmega328p.hex` | ATmega328P | Uno, Nano, Pro Mini 5 V |
+| `hello-world-atmega2560.hex` | ATmega2560 | Mega 2560               |
+| `hello-world-atmega32u4.hex` | ATmega32U4 | Leonardo, Pro Micro 5 V |
 
-The core pads a merged image to the full flash size. `build.sh` cuts it after
-the app, which makes writing several times faster.
+An ESP32 image is a merged image, written at offset 0. The core pads it to the
+full flash size; `build.sh` cuts it after the app, which makes writing several
+times faster.
+
+An AVR image is the sketch alone in Intel HEX, written through the board's
+bootloader, which stays on the board.
 
 ## What a sketch must do
 
@@ -36,7 +43,32 @@ need to answer `info` with that line; the rest of the output is free.
 The S3, C3 and C6 builds print on the chip's own USB (`CDCOnBoot=cdc`) and on
 UART0, so the greeting shows up on either port.
 
+## On AVR boards
+
+The greeting has the same frame, heartbeat and `info` command. Its rows are
+Chip, Clock, Flash, RAM and Uptime:
+
+```
+  Chip    ATmega328P
+  Clock   16 MHz
+  Flash   32 KB
+  RAM     2 KB
+  Uptime  0:00:01
+```
+
+The chip comes from the signature bytes in the chip itself, so a board with
+another chip than the image was built for shows it. A chip the sketch has no
+name for shows its signature in hex, such as `1E940B`. Clock, Flash and RAM are
+what the image was built for.
+
+The ATmega32U4 prints on its own USB port and never waits for it to open, so
+the LED blinks without a computer too. A Pro Micro has no LED on pin 13.
+
+The fixed text stays in flash (`F()`, `PSTR`), as an ATmega328P has 2 KB of
+RAM. `src/progmem.h` makes those marks do nothing on the ESP32 and the host.
+
 ## Tests
 
-`src/greeting.h` holds the formatting and the command reader. `tests/run.sh`
-compiles `tests/greeting_test.cpp` with the system compiler and runs it.
+`src/greeting.h` holds the formatting and the command reader, `src/avr_chips.h`
+the names of the AVR chips. `tests/run.sh` compiles the tests in `tests/` with
+the system compiler and runs them.
