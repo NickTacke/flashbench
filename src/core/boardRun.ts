@@ -76,13 +76,13 @@ async function identifyAndWrite(port: UsbPort, deps: RunDeps, update: Update) {
 async function checkGreeting(run: BoardRun, deps: RunDeps, update: Update) {
   update({ step: "check", writeProgress: 1 });
 
-  const row = await deps.serial.waitForLine(
+  const reply = await deps.serial.waitForLine(
     run.port,
     isChipRow,
     GREETING_REQUEST,
     GREETING_TIMEOUT_MS,
   );
-  const report = row === null ? null : reportFrom(row);
+  const report = reply.line === null ? null : reportFrom(reply.line);
   if (report === null || run.chip === null) {
     update(failure("no-greeting", ""));
     return;
@@ -90,7 +90,7 @@ async function checkGreeting(run: BoardRun, deps: RunDeps, update: Update) {
 
   const problems = problemsIn(report, run.chip);
   if (problems.length > 0) {
-    update({ report, step: "failed", problems, detail: row ?? "" });
+    update({ report, step: "failed", problems, detail: reply.line ?? "" });
     return;
   }
 

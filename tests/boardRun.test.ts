@@ -15,7 +15,12 @@ const chip: ChipInfo = {
 };
 const CHIP_ROW = "  Chip    ESP32-D0WD-V3";
 
-type Overrides = { chip?: ChipInfo | Error; chipRow?: string | null; writeError?: Error };
+type Overrides = {
+  chip?: ChipInfo | Error;
+  chipRow?: string | null;
+  heard?: string[];
+  writeError?: Error;
+};
 
 function fakeDeps(overrides: Overrides = {}) {
   const written: string[] = [];
@@ -44,8 +49,9 @@ function fakeDeps(overrides: Overrides = {}) {
     serial: {
       async waitForLine(_port, _matches, request) {
         requests.push(request);
+        const line = overrides.chipRow === undefined ? CHIP_ROW : overrides.chipRow;
 
-        return overrides.chipRow === undefined ? CHIP_ROW : overrides.chipRow;
+        return { line, heard: overrides.heard ?? (line === null ? [] : [line]) };
       },
     },
   };

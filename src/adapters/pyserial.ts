@@ -12,6 +12,10 @@ const FIRST_REQUEST_MS = 300;
 const REQUEST_INTERVAL_MS = 1_000;
 // a native usb port can still be gone right after a write; the helper then stops at once
 const MONITOR_RETRY_MS = 300;
+// enough for a few boot cycles, or a crash dump and the boot after it
+const HEARD_LINES = 200;
+// terminal colour codes, which esp-idf puts in its log lines
+const ESCAPE_SEQUENCE = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*[A-Za-z]`, "g");
 
 // the command that starts serial_helper.py, ready for its arguments
 export type SerialHelper = string[];
@@ -80,21 +84,39 @@ export function monitorLines(port: UsbPort): { dtr: string; rts: string } {
   return { dtr: "0", rts: "0" };
 }
 
+export function printableText(line: string): string {
+  const withoutEscapes = line.replace(ESCAPE_SEQUENCE, "").replaceAll("\t", " ");
+  const printable = [...withoutEscapes].filter(
+    (character) => character >= " " && character !== "\u007f",
+  );
+
+  return printable.join("").trim();
+}
+
 export function createSerialReader(helper: SerialHelper): SerialReader {
   return {
     async waitForLine(port, matches, request, timeoutMs) {
       const deadline = Date.now() + timeoutMs;
+      const heard: string[] = [];
+      const onLine = (line: string) => {
+        heard.push(line);
+        if (heard.length > HEARD_LINES) {
+          heard.shift();
+        }
+
+        return matches(line);
+      };
 
       while (Date.now() < deadline) {
-        const result = await readMonitor(helper, port, matches, request, deadline);
+        const result = await readMonitor(helper, port, request, deadline, onLine);
         if (result.line !== null || !result.hasStoppedEarly) {
-          return result.line;
+          return { line: result.line, heard };
         }
 
         await new Promise((resolve) => setTimeout(resolve, MONITOR_RETRY_MS));
       }
 
-      return null;
+      return { line: null, heard };
     },
   };
 }
@@ -108,12 +130,13 @@ function startMonitor(helper: SerialHelper, port: UsbPort): ChildProcessWithoutN
   return spawn(command, [...args, "monitor", port.address, dtr, rts]);
 }
 
+// onLine gets every line that is not empty and says whether it is the one to wait for
 function readMonitor(
   helper: SerialHelper,
   port: UsbPort,
-  matches: (line: string) => boolean,
   request: string,
   deadline: number,
+  onLine: (line: string) => boolean,
 ): Promise<MonitorResult> {
   const monitor = startMonitor(helper, port);
   const lines = createInterface({ input: monitor.stdout });
@@ -138,9 +161,10 @@ function readMonitor(
       Math.max(0, deadline - Date.now()),
     );
 
-    lines.on("line", (line) => {
-      if (matches(line)) {
-        finish({ line: line.trim(), hasStoppedEarly: false });
+    lines.on("line", (received) => {
+      const line = printableText(received);
+      if (line !== "" && onLine(line)) {
+        finish({ line, hasStoppedEarly: false });
       }
     });
     monitor.on("exit", () => finish({ line: null, hasStoppedEarly: true }));

@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { usbPortsIn } from "../src/adapters/devPorts.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
-import { monitorLines, usbPortsFromJson } from "../src/adapters/pyserial.ts";
+import {
+  createSerialReader,
+  monitorLines,
+  printableText,
+  usbPortsFromJson,
+} from "../src/adapters/pyserial.ts";
 import { uvReleaseFor } from "../src/adapters/uv.ts";
 import { chipFamilyFrom } from "../src/core/chips.ts";
 
@@ -105,6 +110,27 @@ describe("serial monitor", () => {
     const port = { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" } as const;
 
     assert.deepEqual(monitorLines(port), { dtr: "0", rts: "0" });
+  });
+
+  test("passes on a line without colour codes and control characters", () => {
+    const colored = "\u001b[0;31mE (57) boot: load partition table error!\u001b[0m\r";
+
+    assert.equal(printableText(colored), "E (57) boot: load partition table error!");
+    assert.equal(printableText("\u0006ets Jul 29 2019\t12:21:46"), "ets Jul 29 2019 12:21:46");
+  });
+
+  test("keeps the newest lines a board sent when none of them matches", async () => {
+    // stands in for serial_helper.py, with a board that sends 300 error lines and then waits
+    const script = `for (let i = 1; i <= 300; i++) console.log("\\u001b[0;31mE (57) boot: error " + i + "\\u001b[0m");
+setInterval(() => {}, 1000);`;
+    const reader = createSerialReader([process.execPath, "-e", script]);
+    const port = { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" } as const;
+
+    const reply = await reader.waitForLine(port, (line) => line === "ready", "info", 1_000);
+
+    assert.equal(reply.line, null);
+    assert.equal(reply.heard.at(-1), "E (57) boot: error 300");
+    assert.ok(!reply.heard.includes("E (57) boot: error 1"));
   });
 });
 
