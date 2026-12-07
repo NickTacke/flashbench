@@ -120,7 +120,7 @@ bun test
 bun run lint
 bun run typecheck
 bun run firmware:test  # firmware helpers, with the system C++ compiler
-bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 core 3.3.13)
+bun run firmware:build # rebuild images/ (needs arduino-cli; esp32 3.3.13, arduino:avr 1.8.8)
 bun run firmware:check # fails when images/ is older than the sketch
 ```
 

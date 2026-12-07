@@ -1,10 +1,13 @@
 {
-  "core": "esp32:esp32@3.3.13",
-  "sourceSha256": "55fb9f84e5f6fb9f1a6fb072d4b811cf63e0176748acac3b4f29cb71d7bf2237",
+  "cores": ["esp32:esp32@3.3.13", "arduino:avr@1.8.8"],
+  "sourceSha256": "9a741241ebc306ba35921d1af55304589bc51f8c4f7dc1db54598268dc1034bc",
   "images": {
     "hello-world-esp32.bin": "esp32:esp32:esp32:FlashSize=4M,PartitionScheme=default",
     "hello-world-esp32s3.bin": "esp32:esp32:esp32s3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc",
     "hello-world-esp32c3.bin": "esp32:esp32:esp32c3:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc",
-    "hello-world-esp32c6.bin": "esp32:esp32:esp32c6:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc"
+    "hello-world-esp32c6.bin": "esp32:esp32:esp32c6:FlashSize=4M,PartitionScheme=default,CDCOnBoot=cdc",
+    "hello-world-atmega328p.hex": "arduino:avr:uno",
+    "hello-world-atmega2560.hex": "arduino:avr:mega:cpu=atmega2560",
+    "hello-world-atmega32u4.hex": "arduino:avr:leonardo"
   }
 }
