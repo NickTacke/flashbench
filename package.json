@@ -13,7 +13,9 @@
     "lint": "biome check .",
     "firmware:test": "bash firmware/tests/run.sh",
     "firmware:build": "bash firmware/build.sh",
-    "firmware:check": "bun scripts/firmware.ts check"
+    "firmware:check": "bun scripts/firmware.ts check",
+    "requirements:compile": "bun scripts/requirements.ts compile",
+    "requirements:check": "bun scripts/requirements.ts check"
   },
   "dependencies": {
     "tui": "0.3.0"
