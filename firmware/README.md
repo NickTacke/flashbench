@@ -4,7 +4,7 @@
 it for each chip into `images/` with its own arduino-cli setup (in
 `~/.cache/flashbench-arduino`, or `FLASHBENCH_CLI_HOME`), so an Arduino IDE
 install is left alone. `images/build-info.json` records the core, the board
-options and a hash of the sources; `npm run firmware:check` compares that hash.
+options and a hash of the sources; `bun run firmware:check` compares that hash.
 
 ## Images
 

@@ -53,11 +53,11 @@ for build in "${builds[@]}"; do
   "${cli[@]}" compile --fqbn "$fqbn" --build-path "$buildDir" "$sketch"
 
   cp "$buildDir/hello-world.ino.merged.bin" "$image"
-  node "$root/scripts/firmware.ts" trim "$image" "$buildDir/hello-world.ino.bin" "$buildDir/hello-world.ino.partitions.bin"
+  bun "$root/scripts/firmware.ts" trim "$image" "$buildDir/hello-world.ino.bin" "$buildDir/hello-world.ino.partitions.bin"
   imageLines+=("    \"hello-world-$family.bin\": \"$fqbn\"")
 done
 
-sourceSha256=$(node "$root/scripts/firmware.ts" hash)
+sourceSha256=$(bun "$root/scripts/firmware.ts" hash)
 images=$(printf ',\n%s' "${imageLines[@]}")
 cat >"$outputDir/build-info.json" <<JSON
 {
