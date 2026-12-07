@@ -82,7 +82,25 @@ One CSV file per batch, named after the batch and the date:
 time,batch,port,chip,mac,flash_mb,result,problems
 ```
 
-`result` is `passed` or `failed`.
+`result` is `passed` or `failed`. `problems` says why a board failed:
+
+| Problem         | What happened                                          |
+| --------------- | ------------------------------------------------------ |
+| `port-busy`     | another program has the port open                      |
+| `no-connection` | esptool got no answer from the board                   |
+| `unknown-chip`  | flashbench has no hello world for this chip            |
+| `write-failed`  | writing hello world failed                             |
+| `chip-mismatch` | hello world names another chip than esptool found      |
+| `no-output`     | the board sent nothing after the write                 |
+| `boot-loop`     | the board restarts over and over                       |
+| `crash`         | the board crashed, for example with a Guru Meditation  |
+| `brownout`      | the board's power dropped while it started             |
+| `download-mode` | the board waits in download mode, as if BOOT is held   |
+| `other-output`  | the board sent something, but not hello world's answer |
+
+The last six come from what the board sent while flashbench waited for hello
+world. The screen shows the newest problem at the bottom, followed by what the
+board or esptool said, such as `load partition table error`.
 
 ## How it finds boards
 
@@ -100,7 +118,8 @@ on, some boards (the ESPduino-32, for one) stay in reset.
 
 - `src/core`: the rules, with no process or terminal code. `boardRun.ts` tests
   one board, `tester.ts` watches the ports, `greeting.ts` reads hello world's
-  answer, `ports.ts` holds the interfaces the adapters fill in.
+  answer, `bootOutput.ts` reads why a board did not answer, `ports.ts` holds
+  the interfaces the adapters fill in.
 - `src/adapters`: uv, esptool, serial through pyserial (`serial_helper.py`),
   the port list from `/dev`, the images and the log file.
 - `src/ui`: the screen, drawn with [tui](https://github.com/vercel-labs/tui).
