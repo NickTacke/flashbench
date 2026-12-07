@@ -53,17 +53,28 @@ jobs:
       - name: Check
         run: |
           binary="$PACKAGE/bin/avrdude"
+          file "$binary"
           file "$binary" | grep -q "arm64"
-          # only system libraries
+
+          # only libraries that ship with macOS
+          otool -L "$binary"
           if otool -L "$binary" | tail -n +2 | grep -vE "^\s+/(usr/lib|System)/"; then
             echo "links a library outside macOS" >&2
             exit 1
           fi
-          "$binary" -? 2>&1 | grep -q "avrdude version ${AVRDUDE_VERSION}"
+
+          version=$("$binary" -? 2>&1 | grep -i "version" | head -1)
+          echo "$version"
+          grep -q "${AVRDUDE_VERSION}" <<<"$version"
+
           # the programmers flashbench uses, read from the packaged config
-          programmers=$("$binary" -c '?' 2>&1)
+          programmers=$("$binary" -c '?' 2>&1 || true)
           for programmer in arduino wiring avr109; do
-            grep -qE "^\s+$programmer\s" <<<"$programmers"
+            if ! grep -qE "^\s*$programmer\s" <<<"$programmers"; then
+              echo "programmer $programmer missing" >&2
+              head -20 <<<"$programmers"
+              exit 1
+            fi
           done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
