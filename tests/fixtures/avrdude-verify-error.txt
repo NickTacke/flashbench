@@ -1,0 +1,40 @@
+Avrdude version 8.3
+Copyright see https://github.com/avrdudes/avrdude/blob/main/AUTHORS
+
+User configuration file is not provided/readable
+
+Using port            : /dev/ttys001
+Using programmer      : arduino
+Setting baud rate     : 115200
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+OS error: ioctl("TIOCMGET"): Inappropriate ioctl for device
+AVR part              : ATmega328P
+Programming modes     : SPM, ISP, HVPP, debugWIRE
+Programmer type       : Arduino
+Description           : Arduino bootloader using STK500 v1 protocol
+HW Version            : 3
+FW Version            : 8.3
+
+AVR device initialized and ready to accept instructions
+Device signature = 1E 95 0F (ATmega328P, ATA6614Q, LGT8F328P)
+Reading 5482 bytes for flash from input file hello-world-atmega328p.hex
+in 1 section [0, 0x1569]: 43 pages and 22 pad bytes
+Writing 5482 bytes to flash
+Writing | ################################################## | 100% 0.00s
+Reading | ################################################## | 100% 0.00s
+  device 0xff != input 0x0c at addr 0x0000 (error)
+  device 0xff != input 0x94 at addr 0x0001 (error)
+  device 0xff != input 0x21 at addr 0x0002 (error)
+  device 0xff != input 0x01 at addr 0x0003 (error)
+  device 0xff != input 0x0c at addr 0x0004 (error)
+  device 0xff != input 0x94 at addr 0x0005 (error)
+  device 0xff != input 0x49 at addr 0x0006 (error)
+  device 0xff != input 0x01 at addr 0x0007 (error)
+  device 0xff != input 0x0c at addr 0x0008 (error)
+  device 0xff != input 0x94 at addr 0x0009 (error)
+  showing no further verification errors (increase verbosity for more)
+  5440 bytes do not match caused by 24904 bit errors of which 24904 set and 0 cleared on device
+Error: flash verification mismatch
+
+Avrdude done.  Thank you.

@@ -1,13 +1,27 @@
+import type { AvrKind } from "./boardKinds.ts";
 import type { ChipFamily, ChipInfo, UsbPort } from "./types.ts";
 
 export interface PortLister {
   listUsbPorts(): Promise<UsbPort[]>;
 }
 
+// readChip throws a FlashError of kind no-connection when no esp32 answers
 export interface Esp32Flasher {
   readChip(port: UsbPort): Promise<ChipInfo>;
   writeImage(
     port: UsbPort,
+    imagePath: string,
+    onProgress: (fraction: number) => void,
+  ): Promise<void>;
+}
+
+// readChip asks the kind's bootloader for the chip's signature, and throws a
+// FlashError of kind no-connection when that bootloader doesn't answer
+export interface AvrFlasher {
+  readChip(port: UsbPort, kind: AvrKind): Promise<ChipInfo>;
+  writeImage(
+    port: UsbPort,
+    kind: AvrKind,
     imagePath: string,
     onProgress: (fraction: number) => void,
   ): Promise<void>;
