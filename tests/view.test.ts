@@ -92,6 +92,16 @@ describe("testing screen", () => {
     assert.ok(!screen.includes("The board sent nothing after writing."));
   });
 
+  test("labels the columns", () => {
+    const state = {
+      runs: [run({ step: "passed" })],
+      pluggedAddresses: new Set<string>(),
+      pollError: "",
+    };
+
+    assert.match(screenOf(state, 110), /Time\s+Port\s+Chip\s+MAC\s+Result/);
+  });
+
   test("shows the mac address only on a wide screen", () => {
     const state = {
       runs: [run({ step: "passed" })],
