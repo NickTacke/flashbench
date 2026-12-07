@@ -181,7 +181,7 @@ function drawRuns(
     return;
   }
 
-  const labels = ["Tijd", "Poort", "Chip", "MAC", "Uitslag"];
+  const labels = ["Time", "Port", "Chip", "MAC", "Result"];
   drawRow(frame, rect, rect.y, labels, on(palette.muted));
 
   // a board swapped for another on the same port leaves its older rows behind
