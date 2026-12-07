@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { unpackBundledImages } from "./adapters/bundledImages.ts";
 import { cacheDirectory } from "./adapters/cacheDirectory.ts";
 import { createDevPortLister } from "./adapters/devPorts.ts";
-import { createEsptool, esptoolCommand, prepareEsptool } from "./adapters/esptool.ts";
+import { createEsptool, esptoolPath, prepareEsptool } from "./adapters/esptool.ts";
 import { createImageStore, missingImages } from "./adapters/images.ts";
 import {
   createSerialReader,
@@ -11,6 +11,7 @@ import {
   installSerialHelper,
   prepareSerialHelper,
 } from "./adapters/pyserial.ts";
+import { findOrInstallPythonEnvironment } from "./adapters/pythonEnvironment.ts";
 import { findOrInstallUv } from "./adapters/uv.ts";
 import type { Esp32Flasher, ImageStore, PortLister, SerialReader } from "./core/ports.ts";
 
@@ -21,7 +22,7 @@ export type Tools = {
   images: ImageStore;
 };
 
-// gets uv, esptool and pyserial ready; the first start downloads them, later ones take a moment
+// gets uv, python, esptool and pyserial ready; the first start downloads them, later ones take a moment
 export async function prepareTools(
   firmwareDirectory: string | undefined,
   onStatus: (text: string) => void,
@@ -40,8 +41,9 @@ export async function prepareTools(
   }
 
   const uv = await findOrInstallUv(cacheDir, onStatus);
-  const esptool = esptoolCommand(uv);
-  const helper = installSerialHelper(uv, cacheDir);
+  const python = await findOrInstallPythonEnvironment(uv, cacheDir, onStatus);
+  const esptool = esptoolPath(python.esptool);
+  const helper = installSerialHelper(python.python, cacheDir);
 
   onStatus("Getting esptool and pyserial ready");
   await Promise.all([prepareEsptool(esptool), prepareSerialHelper(helper)]);

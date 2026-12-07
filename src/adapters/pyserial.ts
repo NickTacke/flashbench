@@ -7,7 +7,6 @@ import type { PortLister, SerialReader } from "../core/ports.ts";
 import type { UsbPort } from "../core/types.ts";
 import helperSource from "./serial_helper.py" with { type: "text" };
 
-const PYSERIAL_PACKAGE = "pyserial==3.5";
 const FIRST_REQUEST_MS = 300;
 const REQUEST_INTERVAL_MS = 1_000;
 // a native usb port can still be gone right after a write; the helper then stops at once
@@ -20,17 +19,17 @@ const ESCAPE_SEQUENCE = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*[A-Za-
 // the command that starts serial_helper.py, ready for its arguments
 export type SerialHelper = string[];
 
-export function installSerialHelper(uv: string, cacheDir: string): SerialHelper {
+export function installSerialHelper(python: string, cacheDir: string): SerialHelper {
   const helperPath = join(cacheDir, "serial_helper.py");
   const isCurrent = existsSync(helperPath) && readFileSync(helperPath, "utf8") === helperSource;
   if (!isCurrent) {
     writeFileSync(helperPath, helperSource);
   }
 
-  return [uv, "run", "--no-project", "--quiet", "--with", PYSERIAL_PACKAGE, "python", helperPath];
+  return [python, helperPath];
 }
 
-// the first run downloads python and pyserial; doing it before the first board keeps that board fast
+// a first run before the first board shows a broken install at once and keeps that board fast
 export async function prepareSerialHelper(helper: SerialHelper): Promise<void> {
   const [command = "", ...args] = helper;
   const prepare = spawn(command, [...args, "check"], { stdio: ["ignore", "ignore", "pipe"] });

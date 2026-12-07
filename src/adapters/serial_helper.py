@@ -1,6 +1,6 @@
 """Serial access for flashbench, through pyserial.
 
-check            exit at once; the first call downloads python and pyserial
+check            exit at once, which shows that python and pyserial work
 ports            print the USB serial ports as a JSON line whenever they change
 monitor PORT DTR RTS
                  open PORT at 115200 baud with DTR and RTS on (1) or off (0),

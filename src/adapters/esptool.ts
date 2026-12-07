@@ -51,20 +51,11 @@ export function flashErrorFrom(output: string): FlashError {
   return new FlashError("other", fatal);
 }
 
-// how to start esptool: a binary, or uv with arguments in front
-export type EsptoolCommand = {
-  file: string;
-  leadingArgs: string[];
-};
-
-// the version arduino-esp32 3.3.13 ships, which the images are built with
-const ESPTOOL_PACKAGE = "esptool==5.3.1";
-
-export function createEsptool(command: EsptoolCommand): Esp32Flasher {
+export function createEsptool(esptool: string): Esp32Flasher {
   return {
     async readChip(port) {
       const args = ["--port", port.address, "--baud", String(FAST_BAUD_RATE), "flash-id"];
-      const output = await runToEnd(command, args);
+      const output = await runToEnd(esptool, args);
       const chip = parseChipInfo(output);
       if (chip === null) {
         throw new FlashError("other", `no chip type in esptool output for ${port.address}`);
@@ -76,13 +67,13 @@ export function createEsptool(command: EsptoolCommand): Esp32Flasher {
     async writeImage(port, imagePath, onProgress) {
       const attempts = [FAST_BAUD_RATE, SAFE_BAUD_RATE];
 
-      await writeWithRetries(command, port, imagePath, attempts, onProgress);
+      await writeWithRetries(esptool, port, imagePath, attempts, onProgress);
     },
   };
 }
 
 async function writeWithRetries(
-  command: EsptoolCommand,
+  esptool: string,
   port: UsbPort,
   imagePath: string,
   baudRates: number[],
@@ -93,7 +84,7 @@ async function writeWithRetries(
   for (const baudRate of baudRates) {
     try {
       onProgress(0);
-      await writeOnce(command, port, imagePath, baudRate, onProgress);
+      await writeOnce(esptool, port, imagePath, baudRate, onProgress);
       return;
     } catch (error) {
       if (error instanceof FlashError && error.kind === "port-busy") {
@@ -106,9 +97,9 @@ async function writeWithRetries(
   throw lastError;
 }
 
-async function runToEnd(command: EsptoolCommand, args: string[]): Promise<string> {
+async function runToEnd(esptool: string, args: string[]): Promise<string> {
   try {
-    const { stdout, stderr } = await execFileAsync(command.file, [...command.leadingArgs, ...args]);
+    const { stdout, stderr } = await execFileAsync(esptool, args);
 
     return stdout + stderr;
   } catch (error) {
@@ -119,18 +110,17 @@ async function runToEnd(command: EsptoolCommand, args: string[]): Promise<string
 }
 
 function writeOnce(
-  command: EsptoolCommand,
+  esptool: string,
   port: UsbPort,
   imagePath: string,
   baudRate: number,
   onProgress: (fraction: number) => void,
 ): Promise<void> {
   const args = [
-    ...command.leadingArgs,
     ...["--port", port.address, "--baud", String(baudRate)],
     ...["write-flash", "0x0", imagePath],
   ];
-  const esptool = spawn(command.file, args, { stdio: ["ignore", "pipe", "pipe"] });
+  const writer = spawn(esptool, args, { stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
 
   const collect = (chunk: Buffer) => {
@@ -142,14 +132,14 @@ function writeOnce(
       onProgress(progress);
     }
   };
-  esptool.stdout.on("data", collect);
-  esptool.stderr.on("data", collect);
+  writer.stdout.on("data", collect);
+  writer.stderr.on("data", collect);
 
   return new Promise((resolve, reject) => {
-    esptool.on("error", (error) =>
+    writer.on("error", (error) =>
       reject(new FlashError("other", `start esptool: ${error.message}`)),
     );
-    esptool.on("close", (code) => {
+    writer.on("close", (code) => {
       if (code === 0) {
         resolve();
         return;
@@ -160,20 +150,12 @@ function writeOnce(
   });
 }
 
-// FLASHBENCH_ESPTOOL when set, else esptool from PyPI through uv
-export function esptoolCommand(uv: string): EsptoolCommand {
-  const fromEnvironment = process.env.FLASHBENCH_ESPTOOL;
-  if (fromEnvironment) {
-    return { file: fromEnvironment, leadingArgs: [] };
-  }
-
-  return {
-    file: uv,
-    leadingArgs: ["tool", "run", "--quiet", "--from", ESPTOOL_PACKAGE, "esptool"],
-  };
+// FLASHBENCH_ESPTOOL when set, else the one installed from requirements.txt
+export function esptoolPath(installed: string): string {
+  return process.env.FLASHBENCH_ESPTOOL || installed;
 }
 
-// the first run downloads python and esptool; doing it before the first board keeps that board fast
-export async function prepareEsptool(command: EsptoolCommand): Promise<void> {
-  await runToEnd(command, ["version"]);
+// a first run before the first board shows a broken install at once and keeps that board fast
+export async function prepareEsptool(esptool: string): Promise<void> {
+  await runToEnd(esptool, ["version"]);
 }
