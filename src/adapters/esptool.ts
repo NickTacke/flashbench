@@ -1,7 +1,4 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
 import { chipFamilyFrom } from "../core/chips.ts";
 import type { Esp32Flasher } from "../core/ports.ts";
@@ -54,14 +51,13 @@ export function flashErrorFrom(output: string): FlashError {
   return new FlashError("other", fatal);
 }
 
-// how to start esptool: a binary, or uvx with arguments in front
+// how to start esptool: a binary, or uv with arguments in front
 export type EsptoolCommand = {
   file: string;
   leadingArgs: string[];
 };
 
-// the version arduino-esp32 3.3.13 ships, run through uvx: the bundled binary unpacks
-// itself on every start and takes 3 seconds before it does anything
+// the version arduino-esp32 3.3.13 ships, which the images are built with
 const ESPTOOL_PACKAGE = "esptool==5.3.1";
 
 export function createEsptool(command: EsptoolCommand): Esp32Flasher {
@@ -164,50 +160,20 @@ function writeOnce(
   });
 }
 
-// uvx when it is installed, else the esptool that ships with the arduino-cli esp32 core
-export function findEsptool(): EsptoolCommand | null {
+// FLASHBENCH_ESPTOOL when set, else esptool from PyPI through uv
+export function esptoolCommand(uv: string): EsptoolCommand {
   const fromEnvironment = process.env.FLASHBENCH_ESPTOOL;
   if (fromEnvironment) {
     return { file: fromEnvironment, leadingArgs: [] };
   }
 
-  if (isOnPath("uvx")) {
-    return { file: "uvx", leadingArgs: ["--from", ESPTOOL_PACKAGE, "esptool"] };
-  }
-
-  const bundled = findBundledEsptool();
-
-  return bundled === null ? null : { file: bundled, leadingArgs: [] };
+  return {
+    file: uv,
+    leadingArgs: ["tool", "run", "--quiet", "--from", ESPTOOL_PACKAGE, "esptool"],
+  };
 }
 
-function isOnPath(name: string): boolean {
-  const directories = (process.env.PATH ?? "").split(delimiter);
-
-  return directories.some((directory) => existsSync(join(directory, name)));
-}
-
-function findBundledEsptool(): string | null {
-  const dataDirectories = [join(homedir(), "Library/Arduino15"), join(homedir(), ".arduino15")];
-  const binaryName = process.platform === "win32" ? "esptool.exe" : "esptool";
-
-  for (const dataDirectory of dataDirectories) {
-    const toolDirectory = join(dataDirectory, "packages/esp32/tools/esptool_py");
-    const newest = newestVersionIn(toolDirectory);
-    if (newest !== null) {
-      return join(toolDirectory, newest, binaryName);
-    }
-  }
-
-  return null;
-}
-
-function newestVersionIn(directory: string): string | null {
-  try {
-    const versions = readdirSync(directory).filter((name) => /^\d+\.\d+/.test(name));
-    versions.sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
-
-    return versions.at(-1) ?? null;
-  } catch {
-    return null;
-  }
+// the first run downloads python and esptool; doing it before the first board keeps that board fast
+export async function prepareEsptool(command: EsptoolCommand): Promise<void> {
+  await runToEnd(command, ["version"]);
 }
