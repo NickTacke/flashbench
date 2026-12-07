@@ -15,6 +15,8 @@ static void testPadsLabels() {
 
   assert(formatRow("Flash", "4 MB", buffer, sizeof(buffer)));
   expectEqual(buffer, "  Flash   4 MB");
+  assert(formatRow("Uptime", "0:00:01", buffer, sizeof(buffer)));
+  expectEqual(buffer, "  Uptime  0:00:01");
 }
 
 static void testFormatsUptime() {
@@ -45,6 +47,19 @@ static void testFormatsSizes() {
   expectEqual(buffer, "512 KB");
   assert(formatSize(4UL * 1024UL * 1024UL, buffer, sizeof(buffer)));
   expectEqual(buffer, "4 MB");
+  assert(formatSize(4608UL * 1024UL, buffer, sizeof(buffer)));
+  expectEqual(buffer, "4 MB");
+}
+
+static void testFormatsAvrSizes() {
+  char buffer[16];
+
+  assert(formatSize(2048, buffer, sizeof(buffer)));
+  expectEqual(buffer, "2 KB");
+  assert(formatSize(2560, buffer, sizeof(buffer)));
+  expectEqual(buffer, "2.5 KB");
+  assert(formatSize(256UL * 1024UL, buffer, sizeof(buffer)));
+  expectEqual(buffer, "256 KB");
 }
 
 static void testFormatsCores() {
@@ -52,6 +67,13 @@ static void testFormatsCores() {
 
   assert(formatCores(2, 240, buffer, sizeof(buffer)));
   expectEqual(buffer, "2 x 240 MHz");
+}
+
+static void testFormatsClock() {
+  char buffer[16];
+
+  assert(formatClock(16000000UL, buffer, sizeof(buffer)));
+  expectEqual(buffer, "16 MHz");
 }
 
 static void testFormatsHeartbeat() {
@@ -99,7 +121,9 @@ int main() {
   testFormatsUptime();
   testFormatsMac();
   testFormatsSizes();
+  testFormatsAvrSizes();
   testFormatsCores();
+  testFormatsClock();
   testFormatsHeartbeat();
   testRefusesShortBuffer();
   testAnswersInfo();

@@ -1,7 +1,14 @@
 #include <Arduino.h>
-#include <esp_mac.h>
 
 #include "src/greeting.h"
+
+#if defined(ARDUINO_ARCH_AVR)
+#include <avr/boot.h>
+
+#include "src/avr_chips.h"
+#else
+#include <esp_mac.h>
+#endif
 
 static const uint32_t kBaudRate = 115200;
 static const uint32_t kLedOnMs = 2000;
@@ -10,15 +17,16 @@ static const uint32_t kLedOffMs = 1000;
 static const uint32_t kBlinksPerGreeting = 5;
 // opening a serial monitor resets most boards; this gives it time to start listening
 static const uint32_t kFirstGreetingDelayMs = 1500;
-static const uint8_t kRgbBrightness = 32;
 
-// the s3, c3 and c6 dev boards have an rgb led, the classic esp32 a plain one
-#ifdef RGB_BUILTIN
+// the s3, c3 and c6 dev boards have an rgb led; avr boards and the classic esp32 a plain one
+#if defined(ARDUINO_ARCH_AVR)
+static const uint8_t kLedPin = LED_BUILTIN;
+#elif defined(RGB_BUILTIN)
+#define HAS_RGB_LED 1
 static const uint8_t kLedPin = RGB_BUILTIN;
-static const bool kIsRgbLed = true;
+static const uint8_t kRgbBrightness = 32;
 #else
 static const uint8_t kLedPin = 2;
-static const bool kIsRgbLed = false;
 #endif
 
 static CommandReader usbCommand = {};
@@ -38,7 +46,15 @@ static void printLine(const char* text) {
 #endif
 }
 
-static void printRow(const char* label, const char* value) {
+// the same for fixed text, which F() keeps in flash on avr
+static void printLine(const __FlashStringHelper* text) {
+  Serial.println(text);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial0.println(text);
+#endif
+}
+
+static void printRow(PGM_P label, const char* value) {
   char line[96];
   if (formatRow(label, value, line, sizeof(line))) {
     printLine(line);
@@ -46,49 +62,87 @@ static void printRow(const char* label, const char* value) {
 }
 
 static void setLed(bool isOn) {
-  if (kIsRgbLed) {
-    uint8_t level = isOn ? kRgbBrightness : 0;
-    rgbLedWrite(kLedPin, level, level, level);
-    return;
-  }
-
+#if HAS_RGB_LED
+  uint8_t level = isOn ? kRgbBrightness : 0;
+  rgbLedWrite(kLedPin, level, level, level);
+#else
   digitalWrite(kLedPin, isOn ? HIGH : LOW);
+#endif
 }
 
-static void printBoardRows() {
+#if defined(ARDUINO_ARCH_AVR)
+// the chip on the board, which need not be the one the image was built for;
+// interrupts stay off because each byte must be read within three cycles of asking
+static void readSignature(uint8_t signature[3]) {
+  noInterrupts();
+  signature[0] = boot_signature_byte_get(0x0000);
+  signature[1] = boot_signature_byte_get(0x0002);
+  signature[2] = boot_signature_byte_get(0x0004);
+  interrupts();
+}
+
+static void printChipRows() {
+  char value[16];
+  uint8_t signature[3];
+
+  readSignature(signature);
+  formatAvrChip(signature, value, sizeof(value));
+  printRow(PSTR("Chip"), value);
+
+  formatClock(F_CPU, value, sizeof(value));
+  printRow(PSTR("Clock"), value);
+
+  formatSize(FLASHEND + 1UL, value, sizeof(value));
+  printRow(PSTR("Flash"), value);
+
+  formatSize(RAMEND - RAMSTART + 1UL, value, sizeof(value));
+  printRow(PSTR("RAM"), value);
+}
+#else
+static void printChipRows() {
   char value[48];
 
-  printRow("Chip", ESP.getChipModel());
+  printRow(PSTR("Chip"), ESP.getChipModel());
 
   formatCores(ESP.getChipCores(), ESP.getCpuFreqMHz(), value, sizeof(value));
-  printRow("Cores", value);
+  printRow(PSTR("Cores"), value);
 
   formatSize(ESP.getFlashChipSize(), value, sizeof(value));
-  printRow("Flash", value);
+  printRow(PSTR("Flash"), value);
 
   formatSize(ESP.getPsramSize(), value, sizeof(value));
-  printRow("PSRAM", value);
+  printRow(PSTR("PSRAM"), value);
 
   uint8_t mac[6];
   esp_read_mac(mac, ESP_MAC_WIFI_STA);
   formatMac(mac, value, sizeof(value));
-  printRow("MAC", value);
+  printRow(PSTR("MAC"), value);
+}
+#endif
+
+static void printUptimeRow() {
+  char value[16];
 
   formatUptime(millis(), value, sizeof(value));
-  printRow("Uptime", value);
+  printRow(PSTR("Uptime"), value);
+}
+
+static void printRule() {
+  printLine(F("=================================================="));
 }
 
 static void printGreeting() {
-  printLine("");
-  printLine(kRule);
-  printLine("  Hello world");
-  printLine("  Your board works.");
-  printLine(kRule);
-  printBoardRows();
-  printLine(kThinRule);
-  printLine("  Upload your own sketch with the Arduino IDE.");
-  printLine(kRule);
-  printLine("");
+  printLine(F(""));
+  printRule();
+  printLine(F("  Hello world"));
+  printLine(F("  Your board works."));
+  printRule();
+  printChipRows();
+  printUptimeRow();
+  printLine(F("--------------------------------------------------"));
+  printLine(F("  Upload your own sketch with the Arduino IDE."));
+  printRule();
+  printLine(F(""));
 }
 
 static void printHeartbeat() {
@@ -98,15 +152,16 @@ static void printHeartbeat() {
   }
 }
 
+// on the atmega32u4 Serial is the chip's own usb port; nothing waits for it to open
 void setup() {
   Serial.begin(kBaudRate);
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial0.begin(kBaudRate);
 #endif
 
-  if (!kIsRgbLed) {
-    pinMode(kLedPin, OUTPUT);
-  }
+#if !HAS_RGB_LED
+  pinMode(kLedPin, OUTPUT);
+#endif
 
   delay(kFirstGreetingDelayMs);
   printGreeting();

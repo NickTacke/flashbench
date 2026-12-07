@@ -6,7 +6,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 cxx=${CXX:-c++}
 flags=(-std=c++11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined)
-for test in greeting_test; do
+for test in greeting_test avr_chips_test; do
   "$cxx" "${flags[@]}" "$test.cpp" -o "$build/$test"
   "$build/$test"
 done
