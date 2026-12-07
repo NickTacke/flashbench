@@ -44,6 +44,12 @@ export function shortPort(address: string): string {
   return address.replace(/^\/dev\/(cu|tty)\./, "");
 }
 
+// always 24 hours, so the time fits its column: bun formats as en-US whatever
+// the system's language, which gave "11:41 AM"
 export function clockTime(date: Date): string {
-  return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
 }
