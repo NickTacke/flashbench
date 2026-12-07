@@ -1,9 +1,9 @@
 #pragma once
 
 // avr copies every string literal into its small ram unless it is marked to stay in
-// flash, and then reads it with the _P functions. The esp32 core defines these as the
-// plain ones; on the host they are defined here the same way, for the tests
-#if defined(__AVR__)
+// flash, and then reads it with the _P functions. The esp32 and renesas cores define
+// these as the plain ones; on the host they are defined here the same way, for the tests
+#if defined(__AVR__) || defined(ARDUINO_ARCH_RENESAS)
 #include <avr/pgmspace.h>
 #elif defined(ARDUINO)
 #include <pgmspace.h>

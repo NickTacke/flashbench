@@ -6,6 +6,8 @@
 #include <avr/boot.h>
 
 #include "src/avr_chips.h"
+#elif defined(ARDUINO_ARCH_RENESAS)
+#include "src/renesas_chip.h"
 #else
 #include <esp_mac.h>
 #endif
@@ -18,8 +20,9 @@ static const uint32_t kBlinksPerGreeting = 5;
 // opening a serial monitor resets most boards; this gives it time to start listening
 static const uint32_t kFirstGreetingDelayMs = 1500;
 
-// the s3, c3 and c6 dev boards have an rgb led; avr boards and the classic esp32 a plain one
-#if defined(ARDUINO_ARCH_AVR)
+// the s3, c3 and c6 dev boards have an rgb led; avr boards, the uno r4 and the classic
+// esp32 a plain one
+#if defined(ARDUINO_ARCH_AVR) || defined(ARDUINO_ARCH_RENESAS)
 static const uint8_t kLedPin = LED_BUILTIN;
 #elif defined(RGB_BUILTIN)
 #define HAS_RGB_LED 1
@@ -98,6 +101,32 @@ static void printChipRows() {
   formatSize(RAMEND - RAMSTART + 1UL, value, sizeof(value));
   printRow(PSTR("RAM"), value);
 }
+#elif defined(ARDUINO_ARCH_RENESAS)
+// FMIFRT holds where the flash information area starts; the part number sits in it
+static const uint32_t kPartNumberOffset = 0x24;
+
+static void readPartNumber(uint8_t partNumber[kPartNumberBytes]) {
+  uint32_t infoArea = *reinterpret_cast<const volatile uint32_t*>(BSP_FEATURE_BSP_MCU_INFO_POINTER_LOCATION);
+  memcpy(partNumber, reinterpret_cast<const void*>(infoArea + kPartNumberOffset), kPartNumberBytes);
+}
+
+static void printChipRows() {
+  char value[40];
+  uint8_t partNumber[kPartNumberBytes];
+
+  readPartNumber(partNumber);
+  formatPartNumber(partNumber, value, sizeof(value));
+  printRow(PSTR("Chip"), value);
+
+  formatClock(F_CPU, value, sizeof(value));
+  printRow(PSTR("Clock"), value);
+
+  formatSize(BSP_ROM_SIZE_BYTES, value, sizeof(value));
+  printRow(PSTR("Flash"), value);
+
+  formatSize(BSP_RAM_SIZE_BYTES, value, sizeof(value));
+  printRow(PSTR("RAM"), value);
+}
 #else
 static void printChipRows() {
   char value[48];
@@ -152,7 +181,7 @@ static void printHeartbeat() {
   }
 }
 
-// on the atmega32u4 Serial is the chip's own usb port; nothing waits for it to open
+// on the atmega32u4 and the uno r4 Serial is the chip's own usb port; nothing waits for it to open
 void setup() {
   Serial.begin(kBaudRate);
 #if ARDUINO_USB_CDC_ON_BOOT

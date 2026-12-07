@@ -19,13 +19,15 @@ One image per chip:
 | `hello-world-atmega328p.hex` | ATmega328P | Uno, Nano, Pro Mini 5 V |
 | `hello-world-atmega2560.hex` | ATmega2560 | Mega 2560               |
 | `hello-world-atmega32u4.hex` | ATmega32U4 | Leonardo, Pro Micro 5 V |
+| `hello-world-ra4m1.bin`      | RA4M1      | Uno R4 Minima           |
 
 An ESP32 image is a merged image, written at offset 0. The core pads it to the
 full flash size; `build.sh` cuts it after the app, which makes writing several
 times faster.
 
 An AVR image is the sketch alone in Intel HEX, written through the board's
-bootloader, which stays on the board.
+bootloader, which stays on the board. The RA4M1 image is the sketch alone as a
+plain binary, which dfu-util writes through the Uno R4's bootloader.
 
 ## What a sketch must do
 
@@ -65,10 +67,32 @@ The ATmega32U4 prints on its own USB port and never waits for it to open, so
 the LED blinks without a computer too. A Pro Micro has no LED on pin 13.
 
 The fixed text stays in flash (`F()`, `PSTR`), as an ATmega328P has 2 KB of
-RAM. `src/progmem.h` makes those marks do nothing on the ESP32 and the host.
+RAM. `src/progmem.h` makes those marks do nothing on the ESP32, the Uno R4 and
+the host.
+
+## On the Uno R4 Minima
+
+The rows are the same as on an AVR board:
+
+```
+  Chip    R7FA4M1AB3CFM
+  Clock   48 MHz
+  Flash   256 KB
+  RAM     32 KB
+  Uptime  0:00:01
+```
+
+The chip is the part number Renesas wrote into the chip's flash information
+area, so a board with another chip shows it. When those bytes hold no part
+number, the row shows them in hex. Clock, Flash and RAM are what the image was
+built for.
+
+`Serial` is the chip's own USB port. Like on the ATmega32U4, nothing waits for it
+to open; the R4 sends only while a computer has the port open.
 
 ## Tests
 
 `src/greeting.h` holds the formatting and the command reader, `src/avr_chips.h`
-the names of the AVR chips. `tests/run.sh` compiles the tests in `tests/` with
-the system compiler and runs them.
+the names of the AVR chips, `src/renesas_chip.h` the part number of a Renesas
+chip. `tests/run.sh` compiles the tests in `tests/` with the system compiler and
+runs them.

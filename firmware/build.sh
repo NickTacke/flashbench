@@ -7,7 +7,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 sketch="$root/firmware/hello-world"
 outputDir="$root/images"
 
-coreIds=(esp32:esp32@3.3.13 arduino:avr@1.8.8)
+coreIds=(esp32:esp32@3.3.13 arduino:avr@1.8.8 arduino:renesas_uno@1.6.0)
 boardManagerUrl=https://espressif.github.io/arduino-esp32/package_esp32_index.json
 cliHome=${FLASHBENCH_CLI_HOME:-$HOME/.cache/flashbench-arduino}
 
@@ -47,6 +47,7 @@ builds=(
   "hello-world-atmega328p.hex arduino:avr:uno"
   "hello-world-atmega2560.hex arduino:avr:mega:cpu=atmega2560"
   "hello-world-atmega32u4.hex arduino:avr:leonardo"
+  "hello-world-ra4m1.bin arduino:renesas_uno:minima"
 )
 
 imageLines=()
@@ -57,12 +58,20 @@ for build in "${builds[@]}"; do
 
   "${cli[@]}" compile --fqbn "$fqbn" --build-path "$buildDir" "$sketch"
 
-  if [[ $imageName == *.hex ]]; then
+  # avr boards take intel hex, the uno r4 the plain sketch that dfu-util writes,
+  # an esp32 the merged image with its bootloader and partition table
+  case $fqbn in
+  arduino:avr:*)
     cp "$buildDir/hello-world.ino.hex" "$image"
-  else
+    ;;
+  arduino:renesas_uno:*)
+    cp "$buildDir/hello-world.ino.bin" "$image"
+    ;;
+  *)
     cp "$buildDir/hello-world.ino.merged.bin" "$image"
     bun "$root/scripts/firmware.ts" trim "$image" "$buildDir/hello-world.ino.bin" "$buildDir/hello-world.ino.partitions.bin"
-  fi
+    ;;
+  esac
   imageLines+=("    \"$imageName\": \"$fqbn\"")
 done
 
