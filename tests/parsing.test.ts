@@ -18,13 +18,15 @@ const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtur
 
 const serialChipPort: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 
 describe("pyserial port list", () => {
   test("keeps the ports of known usb ids, with the board kinds they can hold", () => {
     const line = JSON.stringify([
-      { address: "/dev/cu.usbserial-110", vid: 0x1a86, pid: 0x7523 },
+      { address: "/dev/cu.usbserial-110", vid: 0x1a86, pid: 0x7523, location: "1-1", serial: "" },
       { address: "/dev/cu.usbmodem1101", vid: 0x303a, pid: 0x1001 },
       { address: "/dev/cu.usbmodem14201", vid: 0x2341, pid: 0x0043 },
       { address: "/dev/cu.usbmodem3", vid: 0x05ac, pid: 0x8104 },
@@ -34,18 +36,39 @@ describe("pyserial port list", () => {
     assert.deepEqual(usbPortsFromJson(line), [
       {
         address: "/dev/cu.usbserial-110",
+        location: "1-1",
+        serialNumber: null,
         device: { connection: "usb-serial-chip", boardKinds: ["esp32", "uno", "nano-old", "mega"] },
       },
       {
         address: "/dev/cu.usbmodem1101",
+        location: null,
+        serialNumber: null,
         device: { connection: "native-usb", boardKinds: ["esp32"] },
       },
       // a usbmodem name, but an uno's usb serial chip: its port stays when the board resets
       {
         address: "/dev/cu.usbmodem14201",
+        location: null,
+        serialNumber: null,
         device: { connection: "usb-serial-chip", boardKinds: ["uno"] },
       },
     ]);
+  });
+
+  test("names the socket a port sits in without its interface, and its serial number", () => {
+    const serial = "3912071A5832343085C633334B57303E";
+    const line = JSON.stringify([
+      { address: "/dev/ttyACM0", vid: 0x303a, pid: 0x1001, location: "1-1.2:1.0", serial },
+      { address: "COM7", vid: 0x303a, pid: 0x1001, location: "1-4:x.0", serial: null },
+    ]);
+
+    const [linux, windows] = usbPortsFromJson(line);
+
+    assert.equal(linux?.location, "1-1.2");
+    assert.equal(linux?.serialNumber, serial);
+    assert.equal(windows?.location, "1-4");
+    assert.equal(windows?.serialNumber, null);
   });
 });
 

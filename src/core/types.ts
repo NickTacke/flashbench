@@ -19,6 +19,10 @@ export type UsbDevice = {
 
 export type UsbPort = {
   address: string;
+  // the usb socket the board sits in, such as "1-1.2", or null when the system names none
+  location: string | null;
+  // the usb serial number, or null when the board has none
+  serialNumber: string | null;
   device: UsbDevice;
 };
 

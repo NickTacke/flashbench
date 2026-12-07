@@ -7,6 +7,8 @@ import { type BoardKindId, type ChipInfo, FlashError, type UsbPort } from "../sr
 const SERIAL_CHIP_KINDS = ["esp32", "uno", "nano-old", "mega"] as const;
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: SERIAL_CHIP_KINDS },
 };
 const chip: ChipInfo = {

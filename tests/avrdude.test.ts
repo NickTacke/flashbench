@@ -19,6 +19,8 @@ const fixture = (name: string) => readFileSync(fixturePath(name), "utf8");
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: ["uno"] },
 };
 const uno = BOARD_KINDS.uno;

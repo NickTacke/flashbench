@@ -9,6 +9,8 @@ import type { ChipInfo, UsbPort } from "../src/core/types.ts";
 
 const port: UsbPort = {
   address: "/dev/cu.usbserial-110",
+  location: "1-1",
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: ["esp32"] },
 };
 const chip: ChipInfo = {

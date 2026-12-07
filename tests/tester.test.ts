@@ -13,6 +13,8 @@ import {
 const SERIAL_CHIP_KINDS = ["esp32", "uno", "nano-old", "mega"] as const;
 const portAt = (address: string): UsbPort => ({
   address,
+  location: null,
+  serialNumber: null,
   device: { connection: "usb-serial-chip", boardKinds: SERIAL_CHIP_KINDS },
 });
 const atmega328p: ChipInfo = {
