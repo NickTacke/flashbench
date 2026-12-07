@@ -7,16 +7,13 @@ export const AVRDUDE_VERSION = "8.3";
 
 const OFFICIAL = `https://github.com/avrdudes/avrdude/releases/download/v${AVRDUDE_VERSION}`;
 // avrdude has no build for apple silicon, so flashbench builds its own with
-// .github/workflows/avrdude.yml from the build/avrdude-arm64 branch
+// .github/workflows/avrdude.yml
 const OWN_BUILD = `https://github.com/NickTacke/flashbench/releases/download/avrdude-v${AVRDUDE_VERSION}`;
-
-// fails the checksum on purpose until that release is published and pinned
-const NOT_PUBLISHED_YET = "pin the sha256 of the avrdude-v8.3 release once it is published";
 
 const RELEASES: Record<string, PinnedArchive> = {
   "darwin-arm64": {
     url: `${OWN_BUILD}/avrdude_v${AVRDUDE_VERSION}_macOS_arm64.tar.gz`,
-    sha256: NOT_PUBLISHED_YET,
+    sha256: "a430f99cb266b6f5cb8d875fe3f870a93254781da73333b9534853c33967d805",
   },
   "darwin-x64": {
     url: `${OFFICIAL}/avrdude_v${AVRDUDE_VERSION}_macOS_64bit.tar.gz`,
