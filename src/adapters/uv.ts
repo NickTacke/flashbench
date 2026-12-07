@@ -78,12 +78,21 @@ async function downloadUv(release: UvRelease, installDir: string) {
   const archivePath = join(installDir, release.asset);
   await Bun.write(archivePath, archive);
 
-  // tar ships with macOS, Linux and Windows 10 and later, and reads zip files too
-  const unpack = Bun.spawnSync(["tar", "-xf", archivePath, "-C", installDir]);
+  const unpack = Bun.spawnSync([systemTar(), "-xf", archivePath, "-C", installDir]);
   rmSync(archivePath);
   if (unpack.exitCode !== 0) {
     throw new Error(`unpack ${release.asset}: ${unpack.stderr.toString().trim()}`);
   }
+}
+
+// tar ships with macOS, Linux and Windows 10 and later, and reads zip files too;
+// on Windows the one in System32, because a GNU tar from Git reads C: as a host
+function systemTar(): string {
+  if (process.platform !== "win32") {
+    return "tar";
+  }
+
+  return join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
 }
 
 function findFile(directory: string, name: string): string | null {
