@@ -22,8 +22,10 @@ jobs:
       - run: bun test
       - run: bun run firmware:test
       - run: bun run firmware:check
+      - run: bun run requirements:check
 
-  # the built app downloads uv, python, esptool and pyserial on each system
+  # the built app downloads uv, python, esptool and pyserial on each system,
+  # checked against the hashes in requirements.txt
   prepare:
     strategy:
       fail-fast: false
