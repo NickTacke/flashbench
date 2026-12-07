@@ -2,6 +2,7 @@ import { describe, test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { avrdudeReleaseFor } from "../src/adapters/avrdudeDownload.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
 import {
   createSerialReader,
@@ -139,18 +140,28 @@ setInterval(() => {}, 1000);`;
   });
 });
 
-describe("uv download", () => {
-  test("has a pinned download for every platform flashbench is built for", () => {
-    const platforms = [
-      ["darwin", "arm64"],
-      ["darwin", "x64"],
-      ["linux", "x64"],
-      ["linux", "arm64"],
-      ["win32", "x64"],
-    ];
+const BUILT_PLATFORMS = [
+  ["darwin", "arm64"],
+  ["darwin", "x64"],
+  ["linux", "x64"],
+  ["linux", "arm64"],
+  ["win32", "x64"],
+];
 
-    for (const [platform = "", arch = ""] of platforms) {
+describe("pinned downloads", () => {
+  test("uv has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
       assert.match(uvReleaseFor(platform, arch)?.sha256 ?? "", /^[0-9a-f]{64}$/);
+    }
+  });
+
+  test("avrdude has a pinned download for every platform flashbench is built for", () => {
+    for (const [platform = "", arch = ""] of BUILT_PLATFORMS) {
+      const release = avrdudeReleaseFor(platform, arch);
+
+      assert.match(release?.url ?? "", /^https:\/\/github\.com\//);
+      const sha256 = release?.sha256 ?? "";
+      assert.match(sha256, /^[0-9a-f]{64}$/, `avrdude for ${platform} ${arch}: ${sha256}`);
     }
   });
 });

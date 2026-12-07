@@ -67,7 +67,7 @@ if (options.version) {
 
 const tools = await readyTools(options.firmware);
 if (options.prepare) {
-  process.stdout.write("flashbench is ready\n");
+  process.stdout.write(`flashbench is ready: ${tools.versions}\n`);
   process.exit(0);
 }
 

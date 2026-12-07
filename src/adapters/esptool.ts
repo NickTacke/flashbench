@@ -155,7 +155,10 @@ export function esptoolPath(installed: string): string {
   return process.env.FLASHBENCH_ESPTOOL || installed;
 }
 
-// a first run before the first board shows a broken install at once and keeps that board fast
-export async function prepareEsptool(esptool: string): Promise<void> {
-  await runToEnd(esptool, ["version"]);
+// a first run before the first board shows a broken install at once and keeps
+// that board fast; returns the version, such as 5.3.1
+export async function prepareEsptool(esptool: string): Promise<string> {
+  const output = await runToEnd(esptool, ["version"]);
+
+  return output.trim().split("\n").at(-1) ?? "";
 }
