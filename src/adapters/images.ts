@@ -8,9 +8,12 @@ const FILE_NAME_BY_FAMILY: Record<ChipFamily, string> = {
   "ESP32-S3": "hello-world-esp32s3.bin",
   "ESP32-C3": "hello-world-esp32c3.bin",
   "ESP32-C6": "hello-world-esp32c6.bin",
+  ATmega328P: "hello-world-atmega328p.hex",
+  ATmega2560: "hello-world-atmega2560.hex",
 };
 
-// merged images, written at 0x0; see firmware/README.md for what they must do
+// esp32 images are merged images written at 0x0, avr images intel hex; see
+// firmware/README.md for what they must do
 export function createImageStore(imageDirectory: string): ImageStore {
   return {
     helloWorldPath(family: ChipFamily) {

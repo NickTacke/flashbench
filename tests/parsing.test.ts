@@ -94,6 +94,11 @@ describe("chip family", () => {
     ["ESP32-C6", "ESP32-C6"],
     ["ESP32-S2", null],
     ["ESP8266EX", null],
+    ["ATmega328P", "ATmega328P"],
+    ["ATmega2560", "ATmega2560"],
+    ["ATmega328PB", null],
+    // hello world names a chip it doesn't know by its signature
+    ["1E950F", null],
   ];
 
   for (const [name, family] of families) {

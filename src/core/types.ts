@@ -1,7 +1,8 @@
-export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6";
-
 // an avr chip by the name avrdude gives it
 export type AvrChip = "ATmega328P" | "ATmega2560";
+
+// the chips flashbench has a hello world image for
+export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6" | AvrChip;
 
 // how the board talks usb: through a usb serial chip such as a CH340, or the
 // esp32's own usb (S3, C3, C6), whose port drops off when the board restarts
@@ -25,7 +26,8 @@ export type ChipInfo = {
   name: string;
   family: ChipFamily | null;
   mac: string;
-  flashBytes: number;
+  // null when the chip's flash size is fixed, as on an avr
+  flashBytes: number | null;
 };
 
 // what hello world says about itself in its greeting

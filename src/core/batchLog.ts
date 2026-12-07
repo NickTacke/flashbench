@@ -11,7 +11,8 @@ function csvField(value: string): string {
 }
 
 export function logLine(run: BoardRun, batchName: string, finishedAt: Date): string {
-  const flashMegabytes = run.chip ? String(run.chip.flashBytes / (1024 * 1024)) : "";
+  const flashBytes = run.chip?.flashBytes ?? null;
+  const flashMegabytes = flashBytes === null ? "" : String(flashBytes / (1024 * 1024));
   const verdict = run.step === "passed" ? "passed" : "failed";
 
   const fields = [
