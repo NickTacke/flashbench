@@ -1,34 +1,28 @@
+import { describe, test } from "bun:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, test } from "node:test";
-import { usbPortsFrom, usbPortsIn } from "../src/adapters/arduinoCli.ts";
+import { usbPortsIn } from "../src/adapters/devPorts.ts";
 import { flashErrorFrom, parseChipInfo, progressIn } from "../src/adapters/esptool.ts";
+import { monitorLines, usbPortsFromJson } from "../src/adapters/pyserial.ts";
+import { uvReleaseFor } from "../src/adapters/uv.ts";
 import { chipFamilyFrom } from "../src/core/chips.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
 
-describe("arduino-cli board list", () => {
-  test("keeps usb serial ports and drops bluetooth and the debug console", () => {
-    const ports = usbPortsFrom(fixture("board-list.json"));
+describe("pyserial port list", () => {
+  test("keeps known usb serial chips and espressif usb, drops other vendors", () => {
+    const line = JSON.stringify([
+      { address: "COM3", vid: 0x1a86 },
+      { address: "COM4", vid: 0x303a },
+      { address: "COM5", vid: 0x05ac },
+      { address: "COM6", vid: null },
+    ]);
 
-    assert.deepEqual(ports, [{ address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" }]);
-  });
-
-  test("drops a usb port with a vendor it does not know", () => {
-    const json = JSON.stringify({
-      detected_ports: [
-        {
-          port: {
-            address: "/dev/cu.usbmodem1",
-            protocol: "serial",
-            properties: { vid: "0x05ac", pid: "0x1" },
-          },
-        },
-      ],
-    });
-
-    assert.deepEqual(usbPortsFrom(json), []);
+    assert.deepEqual(usbPortsFromJson(line), [
+      { address: "COM3", connection: "usb-serial-chip" },
+      { address: "COM4", connection: "native-usb" },
+    ]);
   });
 });
 
@@ -104,4 +98,28 @@ describe("chip family", () => {
       assert.equal(chipFamilyFrom(name), family);
     });
   }
+});
+
+describe("serial monitor", () => {
+  test("keeps DTR and RTS off on a usb serial chip, so the board is not held in reset", () => {
+    const port = { address: "/dev/cu.usbserial-110", connection: "usb-serial-chip" } as const;
+
+    assert.deepEqual(monitorLines(port), { dtr: "0", rts: "0" });
+  });
+});
+
+describe("uv download", () => {
+  test("has a pinned download for every platform flashbench is built for", () => {
+    const platforms = [
+      ["darwin", "arm64"],
+      ["darwin", "x64"],
+      ["linux", "x64"],
+      ["linux", "arm64"],
+      ["win32", "x64"],
+    ];
+
+    for (const [platform = "", arch = ""] of platforms) {
+      assert.match(uvReleaseFor(platform, arch)?.sha256 ?? "", /^[0-9a-f]{64}$/);
+    }
+  });
 });

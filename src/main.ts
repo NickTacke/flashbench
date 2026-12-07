@@ -2,21 +2,21 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { matchesShortcut, runApp } from "tui";
-import { createPortLister, createSerialReader } from "./adapters/arduinoCli.ts";
+import packageJson from "../package.json" with { type: "json" };
 import { appendLogLine } from "./adapters/batchLogFile.ts";
-import { createEsptool, findEsptool } from "./adapters/esptool.ts";
-import { createImageStore, missingImages } from "./adapters/images.ts";
 import { logFileName, logLine } from "./core/batchLog.ts";
 import { startTester, type Tester } from "./core/tester.ts";
+import { prepareTools, type Tools } from "./setup.ts";
 import { drawScreen, type Screen } from "./ui/view.ts";
 
-const BUNDLED_IMAGES = join(import.meta.dirname, "../images");
 const DEFAULT_LOG_DIRECTORY = join(homedir(), "flashbench-logs");
 
-const USAGE = `Usage: node src/main.ts [options]
+const USAGE = `Usage: flashbench [options]
 
-  --firmware <dir>  hello world images to write (default: the bundled ones)
+  --firmware <dir>  hello world images to write (default: the built-in ones)
   --logs <dir>      where the batch logs go (default: ~/flashbench-logs)
+  --prepare         download what flashbench needs, then exit
+  --version         show the version
   --help            show this help`;
 
 function failSetup(message: string): never {
@@ -28,8 +28,10 @@ function readOptions() {
   try {
     const { values } = parseArgs({
       options: {
-        firmware: { type: "string", default: BUNDLED_IMAGES },
+        firmware: { type: "string" },
         logs: { type: "string", default: DEFAULT_LOG_DIRECTORY },
+        prepare: { type: "boolean", default: false },
+        version: { type: "boolean", default: false },
         help: { type: "boolean", default: false },
       },
     });
@@ -42,30 +44,34 @@ function readOptions() {
   }
 }
 
+async function readyTools(firmwareDirectory: string | undefined): Promise<Tools> {
+  try {
+    return await prepareTools(firmwareDirectory, (text) => process.stderr.write(`${text}…\n`));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    return failSetup(`flashbench can't start: ${message}`);
+  }
+}
+
 const options = readOptions();
 if (options.help) {
   process.stdout.write(`${USAGE}\n`);
   process.exit(0);
 }
 
-const esptool = findEsptool();
-if (esptool === null) {
-  failSetup(
-    "esptool not found. Install uv (https://docs.astral.sh/uv/) or the arduino-cli esp32 core.",
-  );
+if (options.version) {
+  process.stdout.write(`flashbench ${packageJson.version}\n`);
+  process.exit(0);
 }
 
-const images = createImageStore(resolve(options.firmware));
-const missing = missingImages(images);
-if (missing.length > 0) {
-  failSetup(`Firmware images missing:\n${missing.join("\n")}`);
+const tools = await readyTools(options.firmware);
+if (options.prepare) {
+  process.stdout.write("flashbench is ready\n");
+  process.exit(0);
 }
 
 const logDirectory = resolve(options.logs);
-const portLister = createPortLister();
-const serialReader = createSerialReader();
-const flasher = createEsptool(esptool);
-
 let draft = "";
 let tester: Tester | null = null;
 let batchName = "";
@@ -102,10 +108,10 @@ function startBatch() {
   logPath = join(logDirectory, logFileName(batchName, startedAt));
 
   tester = startTester({
-    ports: portLister,
-    serial: serialReader,
-    flasher,
-    images,
+    ports: tools.ports,
+    serial: tools.serial,
+    flasher: tools.flasher,
+    images: tools.images,
     now: () => new Date(),
     onChange: () => app.redraw(),
     onFinished: (run) => appendLogLine(logPath, logLine(run, batchName, new Date())),
