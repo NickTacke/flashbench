@@ -1,4 +1,6 @@
-import type { AvrChip, BoardKindId } from "./types.ts";
+import type { AvrChip, BoardKindId, RenesasChip } from "./types.ts";
+
+export type UsbId = { vendorId: number; productId: number };
 
 export type EspKind = { id: "esp32"; toolchain: "esptool" };
 
@@ -11,6 +13,17 @@ export type AvrKind = {
   programmer: "arduino" | "wiring";
   part: string;
   baudRate: number;
+};
+
+// a board that takes its sketch through a dfu bootloader: its sketch restarts into
+// the bootloader when dfu-util asks, and the bootloader, which has the usb id
+// bootloader and no serial port, takes the image at alt setting alt
+export type DfuKind = {
+  id: "uno-r4";
+  toolchain: "dfu-util";
+  chip: RenesasChip;
+  bootloader: UsbId;
+  alt: number;
 };
 
 export type BoardKind = EspKind | AvrKind;

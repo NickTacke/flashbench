@@ -1,0 +1,22 @@
+dfu-util 0.11-local
+
+Copyright 2005-2009 Weston Schmidt, Harald Welte and OpenMoko Inc.
+Copyright 2010-2021 Tormod Volden and Stefan Schmidt
+This program is Free Software and has ABSOLUTELY NO WARRANTY
+Please report bugs to http://sourceforge.net/p/dfu-util/tickets/
+
+Opening DFU capable USB device...
+Device ID 2341:0369
+Device DFU version 0101
+Claiming USB DFU Interface...
+Setting Alternate Interface #0 ...
+Determining device status...
+DFU state(2) = dfuIDLE, status(0) = No error condition is present
+DFU mode device DFU version 0101
+Device returned transfer size 64
+Copying data from PC to DFU device
+Download	[                         ]   0%            0 bytesDownload	[=                        ]   4%         2048 bytesDownload	[==                       ]   8%         4032 bytesDownload	[===                      ]  12%         6016 bytesDownload	[====                     ]  16%         8000 bytesDownload	[=====                    ]  20%         9984 bytesDownload	[======                   ]  24%        11968 bytesDownload	[=======                  ]  28%        14016 bytesDownload	[========                 ]  32%        16000 bytesDownload	[=========                ]  36%        17984 bytesDownload	[==========               ]  40%        19968 bytesDownload	[===========              ]  44%        21952 bytesDownload	[============             ]  48%        23936 bytesDownload	[=============            ]  52%        25920 bytesDownload	[==============           ]  56%        27968 bytesDownload	[===============          ]  60%        29952 bytesDownload	[================         ]  64%        31936 bytesDownload	[=================        ]  68%        33920 bytesDownload	[==================       ]  72%        35904 bytesDownload	[===================      ]  76%        37888 bytesDownload	[====================     ]  80%        39872 bytesDownload	[=====================    ]  84%        41920 bytesDownload	[======================   ]  88%        43904 bytesDownload	[=======================  ]  92%        45888 bytesDownload	[======================== ]  96%        47872 bytesDownload	[======================== ]  98%        49216 bytesDownload	[=========================] 100%        49776 bytes
+Download done.
+DFU state(7) = dfuMANIFEST, status(0) = No error condition is present
+DFU state(2) = dfuIDLE, status(0) = No error condition is present
+Done!

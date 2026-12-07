@@ -37,7 +37,8 @@ const DEVICE_BY_USB_ID = new Map<string, UsbDevice>([
   ["2a03:0044", ARDUINO_MEGA],
 ]);
 
-function usbIdKey(vendorId: number, productId: number): string {
+// such as "2341:0069", as dfu-util and boards.txt write it
+export function usbIdKey(vendorId: number, productId: number): string {
   const hex = (id: number) => id.toString(16).padStart(4, "0");
 
   return `${hex(vendorId)}:${hex(productId)}`;

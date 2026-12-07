@@ -1,11 +1,14 @@
 // an avr chip by the name avrdude gives it
 export type AvrChip = "ATmega328P" | "ATmega2560";
 
-// the chips flashbench has a hello world image for
-export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6" | AvrChip;
+// a renesas ra chip by its family; hello world prints its part number, such as R7FA4M1AB3CFM
+export type RenesasChip = "RA4M1";
 
-// how the board talks usb: through a usb serial chip such as a CH340, or the
-// esp32's own usb (S3, C3, C6), whose port drops off when the board restarts
+// the chips flashbench has a hello world image for
+export type ChipFamily = "ESP32" | "ESP32-S3" | "ESP32-C3" | "ESP32-C6" | AvrChip | RenesasChip;
+
+// how the board talks usb: through a usb serial chip such as a CH340, or the chip's
+// own usb (ESP32-S3, C3, C6, Uno R4), whose port drops off when the board restarts
 export type Connection = "usb-serial-chip" | "native-usb";
 
 // what a board can be, which decides the tool that writes it; see boardKinds.ts
