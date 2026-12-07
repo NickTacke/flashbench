@@ -63,6 +63,20 @@ describe("testing screen", () => {
     assert.ok(screen.includes("No connection. Hold BOOT and plug the board in again."));
   });
 
+  test("follows the newest problem with what the board said", () => {
+    const failed = run({
+      step: "failed",
+      problems: ["boot-loop"],
+      detail: "load partition table error",
+    });
+    const screen = screenOf(
+      { runs: [failed], pluggedAddresses: new Set([port.address]), pollError: "" },
+      110,
+    );
+
+    assert.ok(screen.includes("The board restarts over and over.  load partition table error"));
+  });
+
   test("shows an older run on a port as gone once another board is on it", () => {
     const older = run({ step: "failed", problems: ["no-output"] });
     const newer = {
