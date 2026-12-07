@@ -102,6 +102,17 @@ describe("testing screen", () => {
     assert.match(screenOf(state, 110), /Time\s+Port\s+Chip\s+MAC\s+Result/);
   });
 
+  test("shows the start time in full", () => {
+    const startedAt = new Date(2026, 11, 7, 14, 5);
+    const state = {
+      runs: [{ ...run({ step: "passed" }), startedAt }],
+      pluggedAddresses: new Set<string>(),
+      pollError: "",
+    };
+
+    assert.match(screenOf(state, 110), /14:05\s+usbserial-110/);
+  });
+
   test("shows the mac address only on a wide screen", () => {
     const state = {
       runs: [run({ step: "passed" })],
